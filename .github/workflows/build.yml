@@ -35,7 +35,7 @@ jobs:
           if [ "${{ matrix.name }}" = "macos" ]; then extra="-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"; fi
           for t in template_debug template_release; do
             cmake -S native -B native/build/$t -DGODOTCPP_TARGET=$t -DCMAKE_BUILD_TYPE=Release $extra
-            cmake --build native/build/$t --config Release --parallel
+            cmake --build native/build/$t --config Release --parallel 3
           done
       - uses: actions/upload-artifact@v4
         with:
