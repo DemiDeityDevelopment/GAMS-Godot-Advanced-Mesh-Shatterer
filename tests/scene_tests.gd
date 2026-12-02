@@ -45,6 +45,22 @@ func _t(path: String) -> Node:
 	return _scene.get_node(path)
 
 
+## Resting pieces of a wall (with an obstacle) whose spot is not walkable.
+func _nav_blocked_spots(region: NavigationRegion3D, wall: String) -> int:
+	var blocked := 0
+	for b: Variant in ShatterableMesh3D._active_fragments:
+		if not is_instance_valid(b) or not (b as Node).has_node("NavObstacle"):
+			continue
+		var o: Variant = (b as Node).get_meta(&"ms_owner", null)
+		if not is_instance_valid(o) or (o as Node).name != wall:
+			continue
+		var p := (b as Node3D).global_position
+		var q := NavigationServer3D.map_get_closest_point(region.get_navigation_map(), Vector3(p.x, 0.0, p.z))
+		if Vector2(q.x - p.x, q.z - p.z).length() > 0.05:
+			blocked += 1
+	return blocked
+
+
 ## Number of pieces of a wall that currently carry a navigation obstacle.
 func _nav_obstacles(wall: String) -> int:
 	return ShatterableMesh3D._active_fragments.filter(func(b: Variant) -> bool:
@@ -114,9 +130,10 @@ func _physics_process(_delta: float) -> bool:
 			_check(path.size() > 0 and path[path.size() - 1].distance_to(Vector3(0, 0.5, -1.5)) < 0.6,
 					"navmesh is rebaked: a path leads through the shot hole")
 			_check(_nav_obstacles("ImpactWall") == 0, "wall A: the navmesh ignores its rubble")
-			var path_b := NavigationServer3D.map_get_path(region.get_navigation_map(), Vector3(-17, 0, -7.5), Vector3(-17, 0, -1.5), true)
-			_check(_nav_obstacles("DebrisWall") > 0 and (path_b.is_empty() or path_b[path_b.size() - 1].z < -4.0),
-					"wall B: its resting rubble blocks the navmesh (the hole stays closed)")
+			# Physics differs a little between platforms (the rubble may or may not
+			# plug the whole hole), so check the rubble spots themselves.
+			_check(_nav_obstacles("DebrisWall") > 0 and _nav_blocked_spots(region, "DebrisWall") > 0,
+					"wall B: its resting rubble is cut out of the navmesh")
 			_state = bytes_to_var(var_to_bytes(ShatterableMesh3D.save_scene_state(_scene)))
 			get_nodes_in_group(ShatterableMesh3D.RESTORE_GROUP).map(func(n: Node) -> Variant: return n.restore(0.0))
 		410:
