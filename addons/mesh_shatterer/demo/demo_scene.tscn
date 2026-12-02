@@ -1,0 +1,1298 @@
+[gd_scene format=4 uid="uid://hyfx73unots4"]
+
+[ext_resource type="Script" uid="uid://bju6oa76ijf3d" path="res://addons/mesh_shatterer/nodes/shatterable_mesh_3d.gd" id="1"]
+[ext_resource type="PackedScene" path="res://addons/mesh_shatterer/demo/demo_player.tscn" id="2"]
+[ext_resource type="Script" uid="uid://bovh2vsdc331b" path="res://addons/mesh_shatterer/demo/demo_scene.gd" id="4"]
+[ext_resource type="Script" uid="uid://k37xyxoymk0b" path="res://addons/mesh_shatterer/demo/demo_walker.gd" id="5"]
+[ext_resource type="Script" path="res://addons/mesh_shatterer/nodes/shatter_weak_point.gd" id="6"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="NavigationMesh" id="navmesh"]
+geometry_parsed_geometry_type = 1
+agent_height = 0.75
+agent_radius = 0.25
+
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.32, 0.34, 0.36, 1)
+uv1_scale = Vector3(20, 20, 20)
+
+[sub_resource type="PlaneMesh" id="floor_mesh"]
+material = SubResource("floor_mat")
+size = Vector2(60, 60)
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="StandardMaterial3D" id="red_mat"]
+albedo_color = Color(0.8, 0.18, 0.15, 1)
+
+[sub_resource type="BoxMesh" id="pillar_mesh"]
+material = SubResource("red_mat")
+size = Vector3(1, 3, 1)
+
+[sub_resource type="FastNoiseLite" id="interior_noise"]
+frequency = 0.05
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="interior_tex"]
+noise = SubResource("interior_noise")
+seamless = true
+
+[sub_resource type="StandardMaterial3D" id="interior_mat"]
+albedo_color = Color(0.95, 0.88, 0.75, 1)
+albedo_texture = SubResource("interior_tex")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 2.0
+
+[sub_resource type="StandardMaterial3D" id="blue_mat"]
+albedo_color = Color(0.2, 0.4, 0.85, 1)
+metallic = 0.3
+roughness = 0.4
+
+[sub_resource type="SphereMesh" id="sphere_mesh"]
+material = SubResource("blue_mat")
+radius = 0.75
+height = 1.5
+
+[sub_resource type="StandardMaterial3D" id="green_mat"]
+albedo_color = Color(0.25, 0.7, 0.3, 1)
+
+[sub_resource type="CylinderMesh" id="cylinder_mesh"]
+material = SubResource("green_mat")
+top_radius = 0.6
+bottom_radius = 0.6
+
+[sub_resource type="StandardMaterial3D" id="yellow_mat"]
+albedo_color = Color(0.95, 0.75, 0.2, 1)
+
+[sub_resource type="TorusMesh" id="torus_mesh"]
+material = SubResource("yellow_mat")
+
+[sub_resource type="BoxMesh" id="crate_mesh"]
+material = SubResource("yellow_mat")
+
+[sub_resource type="StandardMaterial3D" id="stone_mat"]
+albedo_color = Color(0.6, 0.6, 0.62, 1)
+
+[sub_resource type="BoxMesh" id="wall_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(5, 2.5, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="brick_mat"]
+albedo_color = Color(0.7, 0.42, 0.32, 1)
+
+[sub_resource type="BoxMesh" id="chunk_wall_mesh"]
+material = SubResource("brick_mat")
+size = Vector3(5, 2.5, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="teal_mat"]
+albedo_color = Color(0.15, 0.65, 0.65, 1)
+metallic = 0.4
+roughness = 0.35
+
+[sub_resource type="PrismMesh" id="statue_mesh"]
+material = SubResource("teal_mat")
+size = Vector3(1.4, 2.6, 1)
+
+[sub_resource type="StandardMaterial3D" id="orb_mat"]
+albedo_color = Color(0.1, 0.1, 0.12, 1)
+emission_enabled = true
+emission = Color(0.9, 0.2, 1, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="SphereMesh" id="orb_mesh"]
+material = SubResource("orb_mat")
+radius = 0.8
+height = 1.6
+
+[sub_resource type="StandardMaterial3D" id="tower_mat"]
+albedo_color = Color(0.72, 0.72, 0.68, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="tower_mesh"]
+material = SubResource("tower_mat")
+size = Vector3(1.4, 4.5, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="glass_mat"]
+transparency = 1
+albedo_color = Color(0.7, 0.85, 0.95, 0.35)
+metallic = 0.3
+roughness = 0.05
+
+[sub_resource type="BoxMesh" id="glass_mesh"]
+material = SubResource("glass_mat")
+size = Vector3(2, 2, 0.06)
+
+[sub_resource type="StandardMaterial3D" id="wood_mat"]
+albedo_color = Color(0.55, 0.36, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="post_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(0.3, 3, 0.3)
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_ob0cx"]
+_surfaces = [{
+"aabb": AABB(-1.3, 0, -0.25, 2.6, 3, 0.5),
+"attribute_data": PackedByteArray("ZmamPwAAQMCamRk/AAAAAGZmpj8AAAAAZmamvwAAQMBmZqa/AAAAAJqZGb8AAAAAmpkZv83MDMBmZqa/AAAAAJqZGb8AAAAAmpkZP83MDMCamRk/AAAAAGZmpj8AAAAAZmamPwAAQMCamRk/zcwMwJqZGT8AAAAAZmamvwAAQMCamRm/AAAAAJqZGb/NzAzAmpkZv83MDMBmZqa/AABAwGZmpr8AAAAAmpkZP83MDMBmZqY/AAAAAGZmpj8AAEDAZmamvwAAQMCamRk/zcwMwGZmpj8AAEDAZmamPwAAQMBmZqa/AABAwJqZGb/NzAzAmpkZP83MDMBmZqa/AABAwJqZGb/NzAzAmpkZv83MDMCamRk/zcwMwGZmpj8AAEDAAACAPmZmpj8AAIA+mpkZPwAAgL6amRk/AACAPmZmpj8AAIC+mpkZPwAAgL5mZqY/AACAPgAAAAAAAIA+zcwMwAAAgL7NzAzAAACAPgAAAAAAAIC+zcwMwAAAgL4AAACAAACAPpqZGT8AAIA+mpkZvwAAgL6amRm/AACAPpqZGT8AAIC+mpkZvwAAgL6amRk/AACAvs3MDMAAAIC+AAAAgAAAgD4AAAAAAACAvs3MDMAAAIA+AAAAAAAAgD7NzAzAAACAPpqZGb8AAIA+ZmamvwAAgL5mZqa/AACAPpqZGb8AAIC+ZmamvwAAgL6amRm/AACAPgAAAAAAAIA+AABAwAAAgL4AAEDAAACAPgAAAAAAAIC+AABAwAAAgL4AAAAAAACAvmZmpr8AAIC+ZmamPwAAgD5mZqY/AACAvmZmpr8AAIA+ZmamPwAAgD5mZqa/AACAvgAAQMAAAIC+AAAAAAAAgD4AAAAAAACAvgAAQMAAAIA+AAAAAAAAgD4AAEDA"),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 84,
+"vertex_data": PackedByteArray("ZmamvwAAQEAAAIA+mpkZvwAAAAAAAIA+ZmamvwAAAAAAAIA+ZmamvwAAQEAAAIC+ZmamvwAAAAAAAIC+mpkZvwAAAAAAAIC+mpkZP83MDEAAAIA+ZmamPwAAAAAAAIA+mpkZPwAAAAAAAIA+mpkZP83MDEAAAIC+mpkZPwAAAAAAAIC+ZmamPwAAAAAAAIC+ZmamvwAAQEAAAIA+mpkZv83MDEAAAIA+mpkZvwAAAAAAAIA+ZmamvwAAQEAAAIC+mpkZvwAAAAAAAIC+mpkZv83MDEAAAIC+mpkZP83MDEAAAIA+ZmamPwAAQEAAAIA+ZmamPwAAAAAAAIA+mpkZP83MDEAAAIC+ZmamPwAAAAAAAIC+ZmamPwAAQEAAAIC+ZmamPwAAQEAAAIA+mpkZv83MDEAAAIA+ZmamvwAAQEAAAIA+ZmamPwAAQEAAAIC+ZmamvwAAQEAAAIC+mpkZv83MDEAAAIC+mpkZv83MDEAAAIA+ZmamPwAAQEAAAIA+mpkZP83MDEAAAIA+mpkZv83MDEAAAIC+mpkZP83MDEAAAIC+ZmamPwAAQEAAAIC+ZmamvwAAAAAAAIA+mpkZvwAAAAAAAIA+mpkZvwAAAAAAAIC+ZmamvwAAAAAAAIA+mpkZvwAAAAAAAIC+ZmamvwAAAAAAAIC+mpkZvwAAAAAAAIA+mpkZv83MDEAAAIA+mpkZv83MDEAAAIC+mpkZvwAAAAAAAIA+mpkZv83MDEAAAIC+mpkZvwAAAAAAAIC+mpkZv83MDEAAAIA+mpkZP83MDEAAAIA+mpkZP83MDEAAAIC+mpkZv83MDEAAAIA+mpkZP83MDEAAAIC+mpkZv83MDEAAAIC+mpkZP83MDEAAAIA+mpkZPwAAAAAAAIA+mpkZPwAAAAAAAIC+mpkZP83MDEAAAIA+mpkZPwAAAAAAAIC+mpkZP83MDEAAAIC+mpkZPwAAAAAAAIA+ZmamPwAAAAAAAIA+ZmamPwAAAAAAAIC+mpkZPwAAAAAAAIA+ZmamPwAAAAAAAIC+mpkZPwAAAAAAAIC+ZmamPwAAAAAAAIA+ZmamPwAAQEAAAIA+ZmamPwAAQEAAAIC+ZmamPwAAAAAAAIA+ZmamPwAAQEAAAIC+ZmamPwAAAAAAAIC+ZmamPwAAQEAAAIA+ZmamvwAAQEAAAIA+ZmamvwAAQEAAAIC+ZmamPwAAQEAAAIA+ZmamvwAAQEAAAIC+ZmamPwAAQEAAAIC+ZmamvwAAQEAAAIA+ZmamvwAAAAAAAIA+ZmamvwAAAAAAAIC+ZmamvwAAQEAAAIA+ZmamvwAAAAAAAIC+ZmamvwAAQEAAAIC+/3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//38AAP9//z//fwAA/3//P/9/AAD/f/8//38AAP9//z//fwAA/3//P/9/AAD/f/8/////f/9//z////9//3//P////3//f/8/////f/9//z////9//3//P////3//f/8//38AAP9//z//fwAA/3//P/9/AAD/f/8//38AAP9//z//fwAA/3//P/9/AAD/f/8/AAD/f///AAAAAP9///8AAAAA/3///wAAAAD/f///AAAAAP9///8AAAAA/3///wAA/38AAP9//z//fwAA/3//P/9/AAD/f/8//38AAP9//z//fwAA/3//P/9/AAD/f/8/////f/9//z////9//3//P////3//f/8/////f/9//z////9//3//P////3//f/8//3//////AAD/f/////8AAP9//////wAA/3//////AAD/f/////8AAP9//////wAAAAD/f///AAAAAP9///8AAAAA/3///wAAAAD/f///AAAAAP9///8AAAAA/3///wAA")
+}]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_gkqsd"]
+_surfaces = [{
+"aabb": AABB(-0.55, -0.55, -0.55, 1.1, 1.1, 1.1),
+"attribute_data": PackedByteArray("zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/"),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("zcwMP83MDL/NzAw/zcwMP83MDD/NzAw/zcwMP83MDD/NzAy/zcwMP83MDL/NzAw/zcwMP83MDD/NzAy/zcwMP83MDL/NzAy/zcwMv83MDL/NzAy/zcwMv83MDD/NzAy/zcwMv83MDD/NzAw/zcwMv83MDL/NzAy/zcwMv83MDD/NzAw/zcwMv83MDL/NzAw/zcwMv83MDL/NzAw/zcwMv83MDD/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMP83MDL/NzAw/zcwMP83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDD/NzAy/zcwMP83MDL/NzAy/zcwMv83MDD/NzAy/zcwMv83MDL/NzAy/////f/9//z////9//3//P////3//f/8/////f/9//z////9//3//P////3//f/8/AAD/f///AAAAAP9///8AAAAA/3///wAAAAD/f///AAAAAP9///8AAAAA/3///wAA/3//fwAA/z//f/9/AAD/P/9//38AAP8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//////////z//////////P/////////8/")
+}, {
+"aabb": AABB(-0.55, -0.55, -0.55, 1.1, 1.1, 1.1),
+"attribute_data": PackedByteArray("zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/"),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 12,
+"vertex_data": PackedByteArray("zcwMv83MDD/NzAy/zcwMP83MDD/NzAy/zcwMP83MDD/NzAw/zcwMv83MDD/NzAy/zcwMP83MDD/NzAw/zcwMv83MDD/NzAw/zcwMv83MDL/NzAw/zcwMP83MDL/NzAw/zcwMP83MDL/NzAy/zcwMv83MDL/NzAw/zcwMP83MDL/NzAy/zcwMv83MDL/NzAy//3//////AAD/f/////8AAP9//////wAA/3//////AAD/f/////8AAP9//////wAA/38AAP9//z//fwAA/3//P/9/AAD/f/8//38AAP9//z//fwAA/3//P/9/AAD/f/8/")
+}]
+
+[sub_resource type="StandardMaterial3D" id="purple_mat"]
+albedo_color = Color(0.6, 0.3, 0.8, 1)
+metallic = 0.2
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="skew_mesh"]
+material = SubResource("purple_mat")
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_ww4pj"]
+_surfaces = [{
+"aabb": AABB(-0.7184667, -0.6385128, -0.700015, 1.4448441, 1.2940376, 1.5017143),
+"attribute_data": PackedByteArray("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"),
+"format": 34359742487,
+"index_count": 1872,
+"index_data": PackedByteArray("AAABAAIAAQADAAIAAQAEAAMABAAFAAMABAAGAAUABgAHAAUABgAIAAcACAAJAAcACAAKAAkACgALAAkACgAMAAsADAANAAsADAAOAA0ADgAPAA0ADgAQAA8AEAARAA8AEAASABEAEgATABEAEgAUABMAFAAVABMAFAAWABUAFgAXABUAFgAYABcAGAAZABcAGAAaABkAGgAbABkAGgAcABsAHAAdABsAHAAeAB0AHgAfAB0AHgAgAB8AIAAhAB8AIAAiACEAIgAjACEAIgAkACMAJAAlACMAJAAmACUAJgAnACUAJgAoACcAKAApACcAKAAqACkAKgArACkAKgAsACsALAAtACsALAAuAC0ALgAvAC0ALgAwAC8AMAAxAC8AAgADADIAAwAzADIAAwAFADMABQA0ADMABQAHADQABwA1ADQABwAJADUACQA2ADUACQALADYACwA3ADYACwANADcADQA4ADcADQAPADgADwA5ADgADwARADkAEQA6ADkAEQATADoAEwA7ADoAEwAVADsAFQA8ADsAFQAXADwAFwA9ADwAFwAZAD0AGQA+AD0AGQAbAD4AGwA/AD4AGwAdAD8AHQBAAD8AHQAfAEAAHwBBAEAAHwAhAEEAIQBCAEEAIQAjAEIAIwBDAEIAIwAlAEMAJQBEAEMAJQAnAEQAJwBFAEQAJwApAEUAKQBGAEUAKQArAEYAKwBHAEYAKwAtAEcALQBIAEcALQAvAEgALwBJAEgALwAxAEkAMQBKAEkAMgAzAEsAMwBMAEsAMwA0AEwANABNAEwANAA1AE0ANQBOAE0ANQA2AE4ANgBPAE4ANgA3AE8ANwBQAE8ANwA4AFAAOABRAFAAOAA5AFEAOQBSAFEAOQA6AFIAOgBTAFIAOgA7AFMAOwBUAFMAOwA8AFQAPABVAFQAPAA9AFUAPQBWAFUAPQA+AFYAPgBXAFYAPgA/AFcAPwBYAFcAPwBAAFgAQABZAFgAQABBAFkAQQBaAFkAQQBCAFoAQgBbAFoAQgBDAFsAQwBcAFsAQwBEAFwARABdAFwARABFAF0ARQBeAF0ARQBGAF4ARgBfAF4ARgBHAF8ARwBgAF8ARwBIAGAASABhAGAASABJAGEASQBiAGEASQBKAGIASgBjAGIASwBMAGQATABlAGQATABNAGUATQBmAGUATQBOAGYATgBnAGYATgBPAGcATwBoAGcATwBQAGgAUABpAGgAUABRAGkAUQBqAGkAUQBSAGoAUgBrAGoAUgBTAGsAUwBsAGsAUwBUAGwAVABtAGwAVABVAG0AVQBuAG0AVQBWAG4AVgBvAG4AVgBXAG8AVwBwAG8AVwBYAHAAWABxAHAAWABZAHEAWQByAHEAWQBaAHIAWgBzAHIAWgBbAHMAWwB0AHMAWwBcAHQAXAB1AHQAXABdAHUAXQB2AHUAXQBeAHYAXgB3AHYAXgBfAHcAXwB4AHcAXwBgAHgAYAB5AHgAYABhAHkAYQB6AHkAYQBiAHoAYgB7AHoAYgBjAHsAYwB8AHsAZABlAH0AZQB+AH0AZQBmAH4AZgB/AH4AZgBnAH8AZwCAAH8AZwBoAIAAaACBAIAAaABpAIEAaQCCAIEAaQBqAIIAagCDAIIAagBrAIMAawCEAIMAawBsAIQAbACFAIQAbABtAIUAbQCGAIUAbQBuAIYAbgCHAIYAbgBvAIcAbwCIAIcAbwBwAIgAcACJAIgAcABxAIkAcQCKAIkAcQByAIoAcgCLAIoAcgBzAIsAcwCMAIsAcwB0AIwAdACNAIwAdAB1AI0AdQCOAI0AdQB2AI4AdgCPAI4AdgB3AI8AdwCQAI8AdwB4AJAAeACRAJAAeAB5AJEAeQCSAJEAeQB6AJIAegCTAJIAegB7AJMAewCUAJMAewB8AJQAfACVAJQAfQB+AJYAfgCXAJYAfgB/AJcAfwCYAJcAfwCAAJgAgACZAJgAgACBAJkAgQCaAJkAgQCCAJoAggCbAJoAggCDAJsAgwCcAJsAgwCEAJwAhACdAJwAhACFAJ0AhQCeAJ0AhQCGAJ4AhgCfAJ4AhgCHAJ8AhwCgAJ8AhwCIAKAAiAChAKAAiACJAKEAiQCiAKEAiQCKAKIAigCjAKIAigCLAKMAiwCkAKMAiwCMAKQAjAClAKQAjACNAKUAjQCmAKUAjQCOAKYAjgCnAKYAjgCPAKcAjwCoAKcAjwCQAKgAkACpAKgAkACRAKkAkQCqAKkAkQCSAKoAkgCrAKoAkgCTAKsAkwCsAKsAkwCUAKwAlACtAKwAlACVAK0AlQCuAK0AlgCXAK8AlwCwAK8AlwCYALAAmACxALAAmACZALEAmQCyALEAmQCaALIAmgCzALIAmgCbALMAmwC0ALMAmwCcALQAnAC1ALQAnACdALUAnQC2ALUAnQCeALYAngC3ALYAngCfALcAnwC4ALcAnwCgALgAoAC5ALgAoAChALkAoQC6ALkAoQCiALoAogC7ALoAogCjALsAowC8ALsAowCkALwApAC9ALwApAClAL0ApQC+AL0ApQCmAL4ApgC/AL4ApgCnAL8ApwDAAL8ApwCoAMAAqADBAMAAqACpAMEAqQDCAMEAqQCqAMIAqgDDAMIAqgCrAMMAqwDEAMMAqwCsAMQArADFAMQArACtAMUArQDGAMUArQCuAMYArgDHAMYArwCwAMgAsADJAMgAsACxAMkAsQDKAMkAsQCyAMoAsgDLAMoAsgCzAMsAswDMAMsAswC0AMwAtADNAMwAtAC1AM0AtQDOAM0AtQC2AM4AtgDPAM4AtgC3AM8AtwDQAM8AtwC4ANAAuADRANAAuAC5ANEAuQDSANEAuQC6ANIAugDTANIAugC7ANMAuwDUANMAuwC8ANQAvADVANQAvAC9ANUAvQDWANUAvQC+ANYAvgDXANYAvgC/ANcAvwDYANcAvwDAANgAwADZANgAwADBANkAwQDaANkAwQDCANoAwgDbANoAwgDDANsAwwDcANsAwwDEANwAxADdANwAxADFAN0AxQDeAN0AxQDGAN4AxgDfAN4AxgDHAN8AxwDgAN8AyADJAOEAyQDiAOEAyQDKAOIAygDjAOIAygDLAOMAywDkAOMAywDMAOQAzADlAOQAzADNAOUAzQDmAOUAzQDOAOYAzgDnAOYAzgDPAOcAzwDoAOcAzwDQAOgA0ADpAOgA0ADRAOkA0QDqAOkA0QDSAOoA0gDrAOoA0gDTAOsA0wDsAOsA0wDUAOwA1ADtAOwA1ADVAO0A1QDuAO0A1QDWAO4A1gDvAO4A1gDXAO8A1wDwAO8A1wDYAPAA2ADxAPAA2ADZAPEA2QDyAPEA2QDaAPIA2gDzAPIA2gDbAPMA2wD0APMA2wDcAPQA3AD1APQA3ADdAPUA3QD2APUA3QDeAPYA3gD3APYA3gDfAPcA3wD4APcA3wDgAPgA4AD5APgA4QDiAPoA4gD7APoA4gDjAPsA4wD8APsA4wDkAPwA5AD9APwA5ADlAP0A5QD+AP0A5QDmAP4A5gD/AP4A5gDnAP8A5wAAAf8A5wDoAAAB6AABAQAB6ADpAAEB6QACAQEB6QDqAAIB6gADAQIB6gDrAAMB6wAEAQMB6wDsAAQB7AAFAQQB7ADtAAUB7QAGAQUB7QDuAAYB7gAHAQYB7gDvAAcB7wAIAQcB7wDwAAgB8AAJAQgB8ADxAAkB8QAKAQkB8QDyAAoB8gALAQoB8gDzAAsB8wAMAQsB8wD0AAwB9AANAQwB9AD1AA0B9QAOAQ0B9QD2AA4B9gAPAQ4B9gD3AA8B9wAQAQ8B9wD4ABAB+AARARAB+AD5ABEB+QASAREB+gD7ABMB+wAUARMB+wD8ABQB/AAVARQB/AD9ABUB/QAWARUB/QD+ABYB/gAXARYB/gD/ABcB/wAYARcB/wAAARgBAAEZARgBAAEBARkBAQEaARkBAQECARoBAgEbARoBAgEDARsBAwEcARsBAwEEARwBBAEdARwBBAEFAR0BBQEeAR0BBQEGAR4BBgEfAR4BBgEHAR8BBwEgAR8BBwEIASABCAEhASABCAEJASEBCQEiASEBCQEKASIBCgEjASIBCgELASMBCwEkASMBCwEMASQBDAElASQBDAENASUBDQEmASUBDQEOASYBDgEnASYBDgEPAScBDwEoAScBDwEQASgBEAEpASgBEAERASkBEQEqASkBEQESASoBEgErASoBEwEUASwBFAEtASwBFAEVAS0BFQEuAS0BFQEWAS4BFgEvAS4BFgEXAS8BFwEwAS8BFwEYATABGAExATABGAEZATEBGQEyATEBGQEaATIBGgEzATIBGgEbATMBGwE0ATMBGwEcATQBHAE1ATQBHAEdATUBHQE2ATUBHQEeATYBHgE3ATYBHgEfATcBHwE4ATcBHwEgATgBIAE5ATgBIAEhATkBIQE6ATkBIQEiAToBIgE7AToBIgEjATsBIwE8ATsBIwEkATwBJAE9ATwBJAElAT0BJQE+AT0BJQEmAT4BJgE/AT4BJgEnAT8BJwFAAT8BJwEoAUABKAFBAUABKAEpAUEBKQFCAUEBKQEqAUIBKgFDAUIBKgErAUMBKwFEAUMBLAEtAUUBLQFGAUUBLQEuAUYBLgFHAUYBLgEvAUcBLwFIAUcBLwEwAUgBMAFJAUgBMAExAUkBMQFKAUkBMQEyAUoBMgFLAUoBMgEzAUsBMwFMAUsBMwE0AUwBNAFNAUwBNAE1AU0BNQFOAU0BNQE2AU4BNgFPAU4BNgE3AU8BNwFQAU8BNwE4AVABOAFRAVABOAE5AVEBOQFSAVEBOQE6AVIBOgFTAVIBOgE7AVMBOwFUAVMBOwE8AVQBPAFVAVQBPAE9AVUBPQFWAVUBPQE+AVYBPgFXAVYBPgE/AVcBPwFYAVcBPwFAAVgBQAFZAVgBQAFBAVkBQQFaAVkBQQFCAVoBQgFbAVoBQgFDAVsBQwFcAVsBQwFEAVwBRAFdAVwB"),
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 350,
+"vertex_data": PackedByteArray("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")
+}]
+
+[sub_resource type="StandardMaterial3D" id="steel_mat"]
+albedo_color = Color(0.55, 0.58, 0.62, 1)
+metallic = 0.85
+roughness = 0.35
+
+[sub_resource type="BoxMesh" id="steel_mesh"]
+material = SubResource("steel_mat")
+size = Vector3(1.6, 2, 0.12)
+
+[sub_resource type="BoxMesh" id="door_mesh"]
+material = SubResource("steel_mat")
+size = Vector3(1.2, 2.2, 0.08)
+
+[sub_resource type="StandardMaterial3D" id="ice_mat"]
+transparency = 1
+albedo_color = Color(0.75, 0.92, 1, 0.75)
+roughness = 0.1
+
+[sub_resource type="BoxMesh" id="ice_mesh"]
+material = SubResource("ice_mat")
+
+[sub_resource type="StandardMaterial3D" id="armored_glass_mat"]
+transparency = 1
+albedo_color = Color(0.55, 0.75, 0.6, 0.45)
+metallic = 0.3
+roughness = 0.05
+
+[sub_resource type="BoxMesh" id="armored_glass_mesh"]
+material = SubResource("armored_glass_mat")
+size = Vector3(1.6, 1.8, 0.1)
+
+[sub_resource type="BoxMesh" id="beam_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(0.3, 2.4, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="laser_mat"]
+albedo_color = Color(0.2, 0.22, 0.3, 1)
+metallic = 0.6
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="laser_mesh"]
+material = SubResource("laser_mat")
+size = Vector3(0.4, 1.6, 0.4)
+
+[sub_resource type="BoxMesh" id="lod_mesh"]
+material = SubResource("tower_mat")
+size = Vector3(1, 2, 1)
+
+[sub_resource type="StandardMaterial3D" id="yard_mat"]
+albedo_color = Color(0.35, 0.42, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="yard_side_mesh"]
+material = SubResource("yard_mat")
+size = Vector3(0.2, 2.5, 4.2)
+
+[sub_resource type="BoxShape3D" id="yard_side_shape"]
+size = Vector3(0.2, 2.5, 4.2)
+
+[sub_resource type="BoxMesh" id="yard_back_mesh"]
+material = SubResource("yard_mat")
+size = Vector3(5.4, 2.5, 0.2)
+
+[sub_resource type="BoxShape3D" id="yard_back_shape"]
+size = Vector3(5.4, 2.5, 0.2)
+
+[sub_resource type="BoxMesh" id="rigid_crate_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(0.8, 0.8, 0.8)
+
+[sub_resource type="SphereMesh" id="drop_mesh"]
+material = SubResource("purple_mat")
+radius = 0.6
+height = 1.2
+
+[sub_resource type="BoxMesh" id="block_mesh"]
+material = SubResource("yellow_mat")
+size = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="CapsuleShape3D" id="walker_shape"]
+radius = 0.22
+height = 0.9
+
+[sub_resource type="StandardMaterial3D" id="walker_mat"]
+albedo_color = Color(0.2, 0.5, 1, 1)
+emission_enabled = true
+emission = Color(0.1, 0.3, 0.8, 1)
+
+[sub_resource type="CapsuleMesh" id="walker_mesh"]
+material = SubResource("walker_mat")
+radius = 0.22
+height = 0.9
+
+[sub_resource type="BoxMesh" id="plank_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(3.4, 0.12, 0.7)
+
+[sub_resource type="BoxMesh" id="support_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(0.5, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="support_shape"]
+size = Vector3(0.5, 1, 0.8)
+
+[sub_resource type="BoxMesh" id="weight_mesh"]
+material = SubResource("steel_mat")
+size = Vector3(0.4, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="weight_shape"]
+size = Vector3(0.4, 0.4, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="rubber_mat"]
+albedo_color = Color(0.85, 0.25, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="rubber_mesh"]
+material = SubResource("rubber_mat")
+size = Vector3(1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="rebar_concrete_mat"]
+albedo_color = Color(0.62, 0.62, 0.6, 1)
+roughness = 0.95
+
+[sub_resource type="BoxMesh" id="rebar_wall_mesh"]
+material = SubResource("rebar_concrete_mat")
+size = Vector3(3, 2.5, 0.3)
+
+[sub_resource type="StandardMaterial3D" id="weak_wall_mat"]
+albedo_color = Color(0.55, 0.45, 0.35, 1)
+
+[sub_resource type="BoxMesh" id="weak_wall_mesh"]
+material = SubResource("weak_wall_mat")
+size = Vector3(3, 2.5, 0.25)
+
+[sub_resource type="BoxMesh" id="light_crate_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(0.5, 0.5, 0.5)
+
+[sub_resource type="BoxMesh" id="heavy_crate_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(0.75, 0.75, 0.75)
+
+[sub_resource type="BoxMesh" id="steel_block_mesh"]
+material = SubResource("steel_mat")
+size = Vector3(0.6, 0.6, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="hud_panel"]
+bg_color = Color(0, 0, 0, 0.5)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StandardMaterial3D" id="walker_b_mat"]
+albedo_color = Color(1, 0.55, 0.1, 1)
+emission_enabled = true
+emission = Color(0.8, 0.35, 0.05, 1)
+
+[sub_resource type="CapsuleMesh" id="walker_b_mesh"]
+material = SubResource("walker_b_mat")
+radius = 0.22
+height = 0.9
+
+[node name="DemoScene" type="Node3D" unique_id=350448379]
+script = ExtResource("4")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=840681401]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1172619915]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+shadow_enabled = true
+
+[node name="DemoPlayer" parent="." unique_id=602095948 instance=ExtResource("2")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 9)
+
+[node name="Targets" type="NavigationRegion3D" parent="." unique_id=293128581]
+navigation_mesh = SubResource("navmesh")
+
+[node name="Floor" type="StaticBody3D" parent="Targets" unique_id=72063768]
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/Floor" unique_id=703791123]
+mesh = SubResource("floor_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/Floor" unique_id=1537430972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("floor_shape")
+
+[node name="Pillar" type="MeshInstance3D" parent="Targets" unique_id=273423679]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.5, 0)
+mesh = SubResource("pillar_mesh")
+script = ExtResource("1")
+fragment_count = 24
+interior_material = SubResource("interior_mat")
+interior_uv_scale = 0.5
+hit_points = 3.0
+effect_material = 1
+cut_resistance = 6.0
+fragment_shatter_depth = 2
+refracture_count = 4
+restorable = true
+restore_style = 1
+metadata/demo_title = "Stone pillar"
+metadata/demo_hint = "3 hits to break"
+
+[node name="Sphere" type="MeshInstance3D" parent="Targets" unique_id=208767197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.75, 0)
+mesh = SubResource("sphere_mesh")
+script = ExtResource("1")
+fragment_count = 20
+interior_material = SubResource("interior_mat")
+effect_material = 5
+cut_resistance = 4.0
+restorable = true
+metadata/demo_title = "Sphere (default settings)"
+
+[node name="Cylinder" type="MeshInstance3D" parent="Targets" unique_id=1009837910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+mesh = SubResource("cylinder_mesh")
+script = ExtResource("1")
+fragment_count = 20
+interior_material = SubResource("interior_mat")
+explosion_origin = 1
+explosion_speed = 8.0
+impact_push = 0.0
+effect_material = 4
+cut_resistance = 8.0
+restorable = true
+metadata/demo_title = "Barrel"
+
+[node name="Torus" type="MeshInstance3D" parent="Targets" unique_id=2005405330]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.5, 1, 0)
+mesh = SubResource("torus_mesh")
+script = ExtResource("1")
+interior_material = SubResource("interior_mat")
+effect_material = 5
+cut_resistance = 4.0
+restorable = true
+auto_restore_delay = 5.0
+metadata/demo_title = "Torus (concave, rotated)"
+metadata/demo_hint = "cut it with the sword"
+
+[node name="Crate" type="MeshInstance3D" parent="Targets" unique_id=840489723]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.5, 0)
+mesh = SubResource("crate_mesh")
+script = ExtResource("1")
+fragment_count = 12
+interior_material = SubResource("interior_mat")
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Crate"
+
+[node name="ImpactWall" type="MeshInstance3D" parent="Targets" unique_id=1847376207]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -5)
+mesh = SubResource("wall_mesh")
+script = ExtResource("1")
+fragment_count = 10
+interior_material = SubResource("interior_mat")
+break_radius = 0.6
+partial_mode = 1
+impact_push = 0.25
+fragments_inherit_layers = false
+fragment_collision_layer = 4
+fragment_collision_mask = 5
+effect_material = 1
+cut_resistance = 6.0
+fragment_shatter_depth = 1
+refracture_count = 4
+restorable = true
+metadata/demo_title = "Grey wall A (navmesh ignores rubble)"
+metadata/demo_hint = "shoot a hole at the floor: walker A walks through the rubble"
+
+[node name="ChunkWall" type="MeshInstance3D" parent="Targets" unique_id=1109015347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 1.25, -5)
+mesh = SubResource("chunk_wall_mesh")
+script = ExtResource("1")
+fragment_count = 140
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+break_radius = 0.6
+impact_push = 0.25
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+metadata/demo_title = "Brick wall (instant chunks)"
+metadata/demo_hint = "H shows which bricks hold which"
+
+[node name="RestoreStatue" type="MeshInstance3D" parent="Targets" unique_id=1805835383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.3, 0)
+mesh = SubResource("statue_mesh")
+script = ExtResource("1")
+fragment_count = 24
+interior_material = SubResource("interior_mat")
+effect_material = 5
+cut_resistance = 4.0
+fragment_shatter_depth = 1
+refracture_count = 4
+restorable = true
+restore_style = 1
+restore_duration = 2.0
+metadata/demo_title = "Statue"
+metadata/demo_hint = "G rewinds it"
+
+[node name="ImplosionOrb" type="MeshInstance3D" parent="Targets" unique_id=926525286]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.8, 3.5)
+mesh = SubResource("orb_mesh")
+script = ExtResource("1")
+fragment_count = 24
+interior_material = SubResource("interior_mat")
+explosion_origin = 1
+explosion_speed = -6.0
+implosion_time = 0.5
+implosion_rebound = 7.0
+impact_push = 0.0
+random_spin = 6.0
+effect_material = 2
+cut_resistance = 1.0
+restorable = true
+auto_restore_delay = 6.0
+metadata/demo_title = "Implosion orb"
+
+[node name="DemolitionTower" type="MeshInstance3D" parent="Targets" unique_id=1616745253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 2.25, 1.5)
+mesh = SubResource("tower_mesh")
+script = ExtResource("1")
+fragment_count = 36
+uniformity = 0.6
+interior_material = SubResource("interior_mat")
+explosion_origin = 2
+explosion_speed = -3.0
+implosion_time = 0.4
+impact_push = 0.0
+random_spin = 1.5
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+restore_style = 1
+metadata/demo_title = "Demolition tower"
+
+[node name="GlassPane" type="MeshInstance3D" parent="Targets" unique_id=2041681016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1.05, -12)
+mesh = SubResource("glass_mesh")
+script = ExtResource("1")
+preset = 2
+fragment_count = 40
+fragment_count_variance = 0.3
+uniformity = 0.05
+interior_material = SubResource("glass_mat")
+explosion_speed = 4.0
+random_spin = 9.0
+density = 250.0
+effect_material = 2
+small_fragment_volume = 0.001
+small_fragment_lifetime = 3.0
+cut_resistance = 1.0
+restorable = true
+restore_style = 1
+auto_restore_delay = 6.0
+metadata/demo_title = "Glass pane (very thin)"
+
+[node name="WoodPost" type="MeshInstance3D" parent="Targets" unique_id=1780354251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.5, -12)
+mesh = SubResource("post_mesh")
+script = ExtResource("1")
+preset = 3
+fragment_count = 14
+uniformity = 0.6
+fracture_grain = Vector3(1, 0.25, 1)
+interior_material = SubResource("interior_mat")
+explosion_speed = 2.0
+random_spin = 4.0
+density = 60.0
+hit_points = 2.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+restore_style = 1
+metadata/demo_title = "Wooden post (splinters)"
+
+[node name="DoorFrame" type="MeshInstance3D" parent="Targets" unique_id=515501018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
+mesh = SubResource("ArrayMesh_ob0cx")
+script = ExtResource("1")
+preset = 4
+fragment_count = 90
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+break_radius = 0.45
+explosion_speed = 1.5
+density = 240.0
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+auto_restore_delay = 10.0
+metadata/demo_procedural = "door_frame"
+metadata/demo_title = "Door frame (support check)"
+metadata/demo_hint = "break a post: the lintel falls"
+
+[node name="TwoMaterialBox" type="MeshInstance3D" parent="Targets" unique_id=288140093]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.55, -12)
+mesh = SubResource("ArrayMesh_gkqsd")
+script = ExtResource("1")
+fragment_count = 12
+interior_material = SubResource("interior_mat")
+effect_material = 4
+cut_resistance = 5.0
+restorable = true
+metadata/demo_procedural = "two_materials"
+metadata/demo_title = "Box with two materials"
+
+[node name="SkewedBox" type="MeshInstance3D" parent="Targets" unique_id=27138758]
+transform = Transform3D(0.866, 0.2907, 0.2349, 0, 1.5975, -0.171, -0.5, 0.5035, 0.4069, 9, 1.3, -12)
+mesh = SubResource("skew_mesh")
+script = ExtResource("1")
+fragment_count = 14
+interior_material = SubResource("interior_mat")
+effect_material = 5
+cut_resistance = 4.0
+restorable = true
+metadata/demo_title = "Scaled + rotated box"
+
+[node name="Rock" type="MeshInstance3D" parent="Targets" unique_id=391584042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.62, 0)
+mesh = SubResource("ArrayMesh_ww4pj")
+script = ExtResource("1")
+preset = 1
+fragment_count = 18
+fragment_count_variance = 0.2
+uniformity = 0.5
+interior_material = SubResource("interior_mat")
+density = 250.0
+effect_material = 1
+cut_resistance = 7.0
+fragment_shatter_depth = 1
+restorable = true
+restore_style = 1
+metadata/demo_procedural = "rock"
+metadata/demo_title = "Rock (custom mesh)"
+
+[node name="SteelPlate" type="MeshInstance3D" parent="Targets" unique_id=722341564]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1, 16)
+mesh = SubResource("steel_mesh")
+script = ExtResource("1")
+fragment_count = 6
+uniformity = 0.8
+interior_material = SubResource("steel_mat")
+explosion_speed = 1.5
+random_spin = 2.0
+density = 780.0
+hit_points = 2.5
+blunt_multiplier = 0.25
+sharp_multiplier = 0.1
+piercing_multiplier = 0.5
+piercing_resistance = 3.0
+impact_multiplier = 0.2
+effect_material = 4
+cut_resistance = 9.0
+cut_marks = true
+cut_glow_energy = 6.0
+restorable = true
+metadata/demo_title = "Steel plate (damage types)"
+metadata/demo_hint = "normal bullets glance off, heavy ones (F) need 5 hits; 10 sword blows or a close grenade; sharpness 9 (R) cuts it red-hot"
+
+[node name="IceBlock" type="MeshInstance3D" parent="Targets" unique_id=180276930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.5, 16)
+mesh = SubResource("ice_mesh")
+script = ExtResource("1")
+fragment_count = 24
+uniformity = 0.2
+interior_material = SubResource("ice_mat")
+hit_points = 3.0
+blunt_multiplier = 3.0
+piercing_multiplier = 0.5
+effect_material = 2
+cut_resistance = 6.0
+restorable = true
+auto_restore_delay = 6.0
+metadata/demo_title = "Ice block (weak against blunt)"
+metadata/demo_hint = "one sword blow shatters it (blade too dull), bullets need 6 hits"
+
+[node name="ArmoredGlass" type="MeshInstance3D" parent="Targets" unique_id=219341532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.9, 16)
+mesh = SubResource("armored_glass_mesh")
+script = ExtResource("1")
+fragment_count = 30
+uniformity = 0.1
+interior_material = SubResource("armored_glass_mat")
+explosion_speed = 2.0
+hit_points = 2.0
+piercing_multiplier = 0.2
+effect_material = 2
+small_fragment_volume = 0.001
+cut_resistance = 3.0
+restorable = true
+auto_restore_delay = 6.0
+metadata/demo_title = "Bullet-proof glass"
+metadata/demo_hint = "10 bullets or one grenade (the sword cuts it)"
+
+[node name="CutBeam" type="MeshInstance3D" parent="Targets" unique_id=982934536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, 16)
+mesh = SubResource("beam_mesh")
+script = ExtResource("1")
+fragment_count = 12
+uniformity = 0.6
+fracture_grain = Vector3(1, 0.25, 1)
+interior_material = SubResource("interior_mat")
+density = 60.0
+effect_material = 3
+cut_resistance = 2.0
+cut_marks = true
+cut_mark_color = Color(0.9, 0.75, 0.5, 0.9)
+cut_mark_width = 0.05
+restorable = true
+metadata/demo_title = "Wooden beam (cut marks)"
+metadata/demo_hint = "cut it: a light mark of fresh wood along the cut"
+
+[node name="LaserBar" type="MeshInstance3D" parent="Targets" unique_id=967079893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.8, 16)
+mesh = SubResource("laser_mesh")
+script = ExtResource("1")
+fragment_count = 10
+interior_material = SubResource("laser_mat")
+effect_material = 4
+cut_marks = true
+cut_mark_color = Color(0.05, 0.1, 0.15, 0.7)
+cut_mark_width = 0.03
+cut_glow_color = Color(0.2, 0.85, 1, 1)
+cut_glow_energy = 8.0
+cut_glow_time = 5.0
+cut_mark_lifetime = 9.0
+restorable = true
+auto_restore_delay = 10.0
+metadata/demo_title = "Laser-cut bar (glowing cuts)"
+metadata/demo_hint = "cuts glow cyan for 5 s, the mark fades after 9 s"
+
+[node name="LodTower" type="MeshInstance3D" parent="Targets" unique_id=670621269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1, 16)
+mesh = SubResource("lod_mesh")
+script = ExtResource("1")
+fragment_count = 60
+interior_material = SubResource("interior_mat")
+lod_distance = 8.0
+lod_remove_volume = 0.004
+fragment_visibility_range = 30.0
+restorable = true
+metadata/demo_title = "LOD tower"
+metadata/demo_hint = "walk > 8 m away: pieces lose shadows, freeze, small ones vanish (HUD)"
+
+[node name="MetalDoor" type="MeshInstance3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1.1, 16)
+mesh = SubResource("door_mesh")
+script = ExtResource("1")
+fragment_count = 6
+uniformity = 0.7
+interior_material = SubResource("steel_mat")
+support_check = true
+explosion_speed = 1.0
+density = 780.0
+effect_material = 4
+restorable = true
+cut_resistance = 9.0
+cut_marks = true
+cut_glow_energy = 6.0
+deformable = true
+metadata/demo_title = "Metal door (dents)"
+metadata/demo_hint = "every hit dents it; 6 hits on one spot tear a piece out, 2 at the lock (weak point x3)"
+
+
+[node name="Lock" type="Marker3D" parent="Targets/MetalDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0, 0.04)
+script = ExtResource("6")
+radius = 0.15
+
+[node name="RubberBlock" type="MeshInstance3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0.5, 16)
+mesh = SubResource("rubber_mesh")
+script = ExtResource("1")
+fragment_count = 8
+uniformity = 0.7
+interior_material = SubResource("rubber_mat")
+support_check = true
+explosion_speed = 1.0
+density = 110.0
+restorable = true
+cut_resistance = 4.0
+deformable = true
+dent_depth = 0.07
+dent_radius = 0.35
+max_dent_depth = 0.25
+tear_damage = 8.0
+dent_resolution = 0.1
+dent_springback = 0.85
+springback_time = 0.7
+dent_heal_rate = 2.0
+metadata/demo_title = "Rubber block (springy dents)"
+metadata/demo_hint = "dents spring back and the damage heals: only fast fire (8 hits) tears it"
+
+[node name="PlankSupportL" type="StaticBody3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 0.5, 23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/PlankSupportL"]
+mesh = SubResource("support_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/PlankSupportL"]
+shape = SubResource("support_shape")
+
+[node name="PlankSupportR" type="StaticBody3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 0.5, 23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/PlankSupportR"]
+mesh = SubResource("support_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/PlankSupportR"]
+shape = SubResource("support_shape")
+
+[node name="Plank" type="MeshInstance3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 23)
+mesh = SubResource("plank_mesh")
+script = ExtResource("1")
+fragment_count = 14
+fracture_grain = Vector3(1, 0.25, 1)
+uniformity = 0.6
+interior_material = SubResource("interior_mat")
+density = 60.0
+hit_points = 3.0
+effect_material = 3
+restorable = true
+auto_restore_delay = 8.0
+cut_resistance = 3.0
+max_load = 120.0
+metadata/demo_title = "Plank (carries 120 kg)"
+metadata/demo_hint = "you weigh 80 kg; T carries the 25 kg weights onto it; hits weaken it"
+
+[node name="RebarWall" type="MeshInstance3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 1.25, 23)
+mesh = SubResource("rebar_wall_mesh")
+script = ExtResource("1")
+fragment_count = 140
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+break_radius = 0.6
+impact_push = 0.25
+density = 240.0
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+rebar = true
+rebar_spacing = Vector2(0.4, 0.4)
+rebar_thickness = 0.03
+metadata/demo_title = "Reinforced concrete wall (rebar)"
+metadata/demo_hint = "pieces hang on the steel rods; more hits or a grenade cut the rods"
+
+[node name="WeakWall" type="MeshInstance3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.25, 23)
+mesh = SubResource("weak_wall_mesh")
+script = ExtResource("1")
+fragment_count = 120
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+break_radius = 0.45
+impact_push = 0.25
+density = 200.0
+hit_points = 3.0
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+auto_restore_delay = 12.0
+metadata/demo_title = "Wall with weak points"
+metadata/demo_hint = "4 hidden weak points (V shows them) break on the first hit, the rest needs 3"
+
+[node name="Weak0" type="Marker3D" parent="Targets/WeakWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.6, 0.125)
+script = ExtResource("6")
+radius = 0.3
+
+[node name="Weak1" type="Marker3D" parent="Targets/WeakWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.8, 0.125)
+script = ExtResource("6")
+radius = 0.3
+
+[node name="Weak2" type="Marker3D" parent="Targets/WeakWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.5, 0.125)
+script = ExtResource("6")
+radius = 0.3
+
+[node name="Weak3" type="Marker3D" parent="Targets/WeakWall"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -0.8, 0.125)
+script = ExtResource("6")
+radius = 0.3
+
+[node name="Yard" type="StaticBody3D" parent="Targets" unique_id=66059591]
+
+[node name="LeftMesh" type="MeshInstance3D" parent="Targets/Yard" unique_id=214895699]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Left" type="CollisionShape3D" parent="Targets/Yard" unique_id=2111873528]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="RightMesh" type="MeshInstance3D" parent="Targets/Yard" unique_id=549173537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Right" type="CollisionShape3D" parent="Targets/Yard" unique_id=1904923105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="BackMesh" type="MeshInstance3D" parent="Targets/Yard" unique_id=276835193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -9.3)
+mesh = SubResource("yard_back_mesh")
+
+[node name="Back" type="CollisionShape3D" parent="Targets/Yard" unique_id=210275307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -9.3)
+shape = SubResource("yard_back_shape")
+
+[node name="DebrisWall" type="MeshInstance3D" parent="Targets" unique_id=486696402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.25, -5)
+mesh = SubResource("wall_mesh")
+script = ExtResource("1")
+fragment_count = 10
+interior_material = SubResource("interior_mat")
+break_radius = 0.6
+partial_mode = 1
+impact_push = 0.25
+effect_material = 1
+cut_resistance = 6.0
+fragment_shatter_depth = 1
+refracture_count = 4
+restorable = true
+debris_blocks_navigation = true
+metadata/demo_title = "Grey wall B (rubble blocks the navmesh)"
+metadata/demo_hint = "walker B has to get around the rubble"
+
+[node name="Yard2" type="StaticBody3D" parent="Targets" unique_id=404478230]
+
+[node name="LeftMesh" type="MeshInstance3D" parent="Targets/Yard2" unique_id=134122508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Left" type="CollisionShape3D" parent="Targets/Yard2" unique_id=1404110049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="RightMesh" type="MeshInstance3D" parent="Targets/Yard2" unique_id=1808955493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Right" type="CollisionShape3D" parent="Targets/Yard2" unique_id=1925383711]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="BackMesh" type="MeshInstance3D" parent="Targets/Yard2" unique_id=1597092870]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.25, -9.3)
+mesh = SubResource("yard_back_mesh")
+
+[node name="Back" type="CollisionShape3D" parent="Targets/Yard2" unique_id=194339770]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.25, -9.3)
+shape = SubResource("yard_back_shape")
+
+[node name="RigidTargets" type="Node3D" parent="." unique_id=1141445340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 4)
+
+[node name="CrateA" type="MeshInstance3D" parent="RigidTargets" unique_id=2105071035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.4, 0)
+mesh = SubResource("rigid_crate_mesh")
+script = ExtResource("1")
+fragment_count = 10
+uniformity = 0.8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+effect_material = 3
+cut_resistance = 3.0
+fragment_shatter_depth = 1
+refracture_count = 4
+restorable = true
+metadata/demo_title = "Rigid crate"
+metadata/demo_hint = "push or shoot it"
+
+[node name="CrateB" type="MeshInstance3D" parent="RigidTargets" unique_id=2026001523]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.4, 0)
+mesh = SubResource("rigid_crate_mesh")
+script = ExtResource("1")
+fragment_count = 10
+uniformity = 0.8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+effect_material = 3
+cut_resistance = 3.0
+fragment_shatter_depth = 1
+refracture_count = 4
+restorable = true
+metadata/demo_title = "Rigid crate"
+metadata/demo_hint = "push or shoot it"
+
+[node name="CrateC" type="MeshInstance3D" parent="RigidTargets" unique_id=638369469]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 1.2, 0)
+mesh = SubResource("rigid_crate_mesh")
+script = ExtResource("1")
+fragment_count = 10
+uniformity = 0.8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+effect_material = 3
+cut_resistance = 3.0
+fragment_shatter_depth = 1
+refracture_count = 4
+restorable = true
+metadata/demo_title = "Rigid crate"
+metadata/demo_hint = "push or shoot it"
+
+[node name="DropBall" type="MeshInstance3D" parent="RigidTargets" unique_id=975089951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 12, 0)
+mesh = SubResource("drop_mesh")
+script = ExtResource("1")
+fragment_count = 18
+fragment_count_variance = 0.3
+uniformity = 0.1
+interior_material = SubResource("interior_mat")
+body_mode = 1
+break_impact_speed = 8.0
+explosion_speed = 1.0
+effect_material = 2
+cut_resistance = 1.0
+restorable = true
+metadata/demo_title = "Falling ball"
+metadata/demo_hint = "breaks when it lands"
+
+[node name="LightCrate" type="MeshInstance3D" parent="RigidTargets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.25, 17)
+mesh = SubResource("light_crate_mesh")
+script = ExtResource("1")
+fragment_count = 10
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+body_mode = 1
+total_mass = 20.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Light crate (20 kg)"
+metadata/demo_hint = "T lifts it; put it on the plank"
+
+[node name="HeavyCrate" type="MeshInstance3D" parent="RigidTargets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.375, 17)
+mesh = SubResource("heavy_crate_mesh")
+script = ExtResource("1")
+fragment_count = 10
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+body_mode = 1
+total_mass = 100.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Heavy crate (100 kg)"
+metadata/demo_hint = "T lifts it; put it on the plank"
+
+[node name="SteelBlock" type="MeshInstance3D" parent="RigidTargets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.3, 17)
+mesh = SubResource("steel_block_mesh")
+script = ExtResource("1")
+fragment_count = 10
+uniformity = 0.7
+interior_material = SubResource("interior_mat")
+body_mode = 1
+total_mass = 400.0
+effect_material = 4
+cut_resistance = 9.0
+restorable = true
+metadata/demo_title = "Steel block (400 kg)"
+metadata/demo_hint = "too heavy to lift (max 150 kg)"
+
+[node name="BlockTower" type="Node3D" parent="." unique_id=651867937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -5)
+
+[node name="Block0" type="MeshInstance3D" parent="BlockTower" unique_id=1876896230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.3, 0)
+mesh = SubResource("block_mesh")
+script = ExtResource("1")
+fragment_count = 8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+break_impact_speed = 6.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Block 1"
+
+[node name="Block1" type="MeshInstance3D" parent="BlockTower" unique_id=1037821478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.92, 0)
+mesh = SubResource("block_mesh")
+script = ExtResource("1")
+fragment_count = 8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+break_impact_speed = 6.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Block 2"
+
+[node name="Block2" type="MeshInstance3D" parent="BlockTower" unique_id=1995772787]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 1.54, 0)
+mesh = SubResource("block_mesh")
+script = ExtResource("1")
+fragment_count = 8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+break_impact_speed = 6.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Block 3"
+
+[node name="Block3" type="MeshInstance3D" parent="BlockTower" unique_id=941564176]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 2.16, 0)
+mesh = SubResource("block_mesh")
+script = ExtResource("1")
+fragment_count = 8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+break_impact_speed = 6.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Block 4"
+
+[node name="Block4" type="MeshInstance3D" parent="BlockTower" unique_id=223048743]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 2.78, 0)
+mesh = SubResource("block_mesh")
+script = ExtResource("1")
+fragment_count = 8
+interior_material = SubResource("interior_mat")
+body_mode = 1
+break_impact_speed = 6.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+metadata/demo_title = "Block 5"
+metadata/demo_hint = "tower: knock it over"
+
+[node name="WalkerHome" type="Marker3D" parent="." unique_id=427006660]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.5)
+
+[node name="WalkerGoal" type="Marker3D" parent="." unique_id=480902593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
+
+[node name="Walker" type="CharacterBody3D" parent="." unique_id=2129503805 node_paths=PackedStringArray("home", "goal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -7.5)
+script = ExtResource("5")
+home = NodePath("../WalkerHome")
+goal = NodePath("../WalkerGoal")
+
+[node name="Collision" type="CollisionShape3D" parent="Walker" unique_id=116297945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("walker_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walker" unique_id=206415297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("walker_mesh")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Walker" unique_id=1288802924]
+path_desired_distance = 0.5
+target_desired_distance = 0.6
+height = 0.9
+radius = 0.22
+
+[node name="WalkerBHome" type="Marker3D" parent="." unique_id=574816343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -7.5)
+
+[node name="WalkerBGoal" type="Marker3D" parent="." unique_id=1205049053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -1.5)
+
+[node name="WalkerB" type="CharacterBody3D" parent="." unique_id=255340168 node_paths=PackedStringArray("home", "goal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.1, -7.5)
+script = ExtResource("5")
+home = NodePath("../WalkerBHome")
+goal = NodePath("../WalkerBGoal")
+
+[node name="Collision" type="CollisionShape3D" parent="WalkerB" unique_id=711440217]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("walker_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="WalkerB" unique_id=1213633125]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("walker_b_mesh")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="WalkerB" unique_id=2121794685]
+path_desired_distance = 0.5
+target_desired_distance = 0.6
+height = 0.9
+radius = 0.22
+
+[node name="Weight0" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight0"]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight0"]
+shape = SubResource("weight_shape")
+
+[node name="Weight1" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight1"]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight1"]
+shape = SubResource("weight_shape")
+
+[node name="Weight2" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight2"]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight2"]
+shape = SubResource("weight_shape")
+
+[node name="Weight3" type="RigidBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight3"]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight3"]
+shape = SubResource("weight_shape")
+
+[node name="WeightsLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 21.2)
+billboard = 1
+pixel_size = 0.0042
+font_size = 36
+outline_size = 10
+text = "Weights, 25 kg each (T picks up, left click throws)"
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1780478465]
+
+[node name="HelpPanel" type="PanelContainer" parent="HUD"]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 300.0
+theme_override_styles/panel = SubResource("hud_panel")
+
+[node name="Help" type="VBoxContainer" parent="HUD/HelpPanel"]
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD"]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -72.0
+offset_right = 300.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("hud_panel")
+
+[node name="Lines" type="VBoxContainer" parent="HUD/StatusPanel"]
+
+[node name="SwordInfo" type="Label" parent="HUD/StatusPanel/Lines"]
+theme_override_font_sizes/font_size = 14
+text = "Sword"
+
+[node name="Stats" type="Label" parent="HUD/StatusPanel/Lines"]
+theme_override_font_sizes/font_size = 14
+text = "Fragments"
+
+[node name="CarryInfo" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -130.0
+offset_right = 300.0
+offset_bottom = -100.0
+horizontal_alignment = 1
+
+[node name="Crosshair" type="Label" parent="HUD" unique_id=1503210084]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.0
+offset_top = -14.0
+offset_right = 8.0
+offset_bottom = 14.0
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1

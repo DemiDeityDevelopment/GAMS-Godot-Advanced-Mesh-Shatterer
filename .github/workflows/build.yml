@@ -1,0 +1,79 @@
+# Builds the native kernel for Windows, Linux and macOS and runs the tests
+# with a headless Godot on Linux and Windows. The built libraries are
+# uploaded as artifacts (copy them into addons/mesh_shatterer/bin).
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: ubuntu-22.04
+            name: linux
+          - os: macos-latest
+            name: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch godot-cpp
+        run: git clone --depth 1 --branch godot-4.5-stable https://github.com/godotengine/godot-cpp native/godot-cpp
+      - name: Build debug + release
+        shell: bash
+        run: |
+          extra=""
+          if [ "${{ matrix.name }}" = "macos" ]; then extra="-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64"; fi
+          for t in template_debug template_release; do
+            cmake -S native -B native/build/$t -DGODOTCPP_TARGET=$t -DCMAKE_BUILD_TYPE=Release $extra
+            cmake --build native/build/$t --config Release --parallel
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mesh_shatterer-${{ matrix.name }}
+          path: addons/mesh_shatterer/bin/*
+
+  test:
+    needs: native
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            name: linux
+            godot: Godot_v4.7.2-stable_linux.x86_64
+          - os: windows-latest
+            name: windows
+            godot: Godot_v4.7.2-stable_win64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: mesh_shatterer-${{ matrix.name }}
+          path: addons/mesh_shatterer/bin
+      - name: Download Godot
+        shell: bash
+        run: |
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/${{ matrix.godot }}.zip"
+          unzip -q godot.zip -d godot_bin
+      - name: Minimal project
+        shell: bash
+        run: printf 'config_version=5\n\n[application]\n\nconfig/name="Mesh Shatterer CI"\n' > project.godot
+      - name: Run tests
+        shell: bash
+        run: |
+          GODOT=$(ls godot_bin/${{ matrix.godot }}* | head -1)
+          chmod +x "$GODOT" || true
+          "$GODOT" --headless --path . --import || true
+          "$GODOT" --headless --path . --script res://tests/run_tests.gd
+          "$GODOT" --headless --path . --script res://tests/scene_tests.gd

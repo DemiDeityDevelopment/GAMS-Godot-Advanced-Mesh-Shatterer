@@ -1,0 +1,25 @@
+# Whitelist: only the Mesh Shatterer plugin and repo meta files are versioned.
+# Everything else in this Godot project (other addons, test scenes, editor
+# cache, project.godot) is local development setup.
+/*
+!/.gitignore
+!/.gitattributes
+!/.editorconfig
+!/README.md
+!/LICENSE
+
+!/addons/
+/addons/*
+!/addons/mesh_shatterer/
+
+!/native/
+!/tests/
+!/.github/
+/native/godot-cpp/
+/native/build/
+
+# Scratch / working data (dot-prefixed, so Godot ignores it too)
+/.work/
+
+# Temporary copies Windows/Godot create while a DLL is in use
+/addons/mesh_shatterer/bin/~*

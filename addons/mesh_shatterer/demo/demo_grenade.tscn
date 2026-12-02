@@ -1,0 +1,26 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://addons/mesh_shatterer/demo/demo_grenade.gd" id="1"]
+
+[sub_resource type="SphereShape3D" id="shape"]
+radius = 0.12
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.2, 0.35, 0.15, 1)
+roughness = 0.6
+
+[sub_resource type="SphereMesh" id="mesh"]
+material = SubResource("mat")
+radius = 0.12
+height = 0.24
+
+[node name="DemoGrenade" type="RigidBody3D"]
+mass = 0.6
+continuous_cd = true
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+mesh = SubResource("mesh")
