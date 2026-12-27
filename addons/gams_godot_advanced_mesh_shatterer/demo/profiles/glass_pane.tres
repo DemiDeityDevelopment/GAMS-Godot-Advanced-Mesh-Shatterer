@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://cfuxtvxhpu1og"]
+
+[ext_resource type="Material" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_2.tres" id="1_yj80m"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_bs4u5"]
+
+[sub_resource type="BoxMesh" id="glass_mesh"]
+material = ExtResource("1_yj80m")
+size = Vector3(2, 2, 0.06)
+
+[resource]
+script = ExtResource("2_bs4u5")
+fragment_count = 40
+fragment_count_variance = 0.3
+uniformity = 0.05
+interior_material = ExtResource("1_yj80m")
+explosion_speed = 4.0
+random_spin = 9.0
+density = 250.0
+effect_material = 2
+small_fragment_volume = 0.001
+small_fragment_lifetime = 3.0
+cut_resistance = 1.0
+restorable = true
+restore_style = 1
+auto_restore_delay = 6.0
+mesh = SubResource("glass_mesh")

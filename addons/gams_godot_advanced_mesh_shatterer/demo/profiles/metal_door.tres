@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://c2xyhpg64xe7l"]
+
+[ext_resource type="Material" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_3.tres" id="1_tplx1"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_nyrhm"]
+
+[sub_resource type="BoxMesh" id="door_mesh"]
+material = ExtResource("1_tplx1")
+size = Vector3(1.2, 2.2, 0.08)
+
+[resource]
+script = ExtResource("2_nyrhm")
+fragment_count = 6
+uniformity = 0.7
+interior_material = ExtResource("1_tplx1")
+explosion_speed = 1.0
+density = 780.0
+effect_material = 4
+deformable = true
+cut_resistance = 9.0
+cut_marks = true
+cut_glow_energy = 6.0
+restorable = true
+mesh = SubResource("door_mesh")

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GAMSShatterMaterial" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_material.gd" id="1_8jqsx"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_ogc2e"]
+bounce = 0.8
+
+[resource]
+script = ExtResource("1_8jqsx")
+density = 110.0
+fragment_physics_material = SubResource("PhysicsMaterial_ogc2e")
+cut_resistance = 4.0
+deformable = true
+dent_depth = 0.07
+dent_radius = 0.35
+max_dent_depth = 0.25
+tear_damage = 8.0
+dent_springback = 0.85
+dent_heal_rate = 2.0

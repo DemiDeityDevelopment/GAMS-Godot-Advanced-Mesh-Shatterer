@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://64p6h2b1iqov"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_o0key"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_n2ev1"]
+
+[sub_resource type="StandardMaterial3D" id="green_mat"]
+albedo_color = Color(0.25, 0.7, 0.3, 1)
+
+[sub_resource type="CylinderMesh" id="cylinder_mesh"]
+material = SubResource("green_mat")
+top_radius = 0.6
+bottom_radius = 0.6
+
+[resource]
+script = ExtResource("2_n2ev1")
+fragment_count = 20
+interior_material = ExtResource("1_o0key")
+explosion_origin = 1
+explosion_speed = 8.0
+impact_push = 0.0
+effect_material = 4
+cut_resistance = 8.0
+restorable = true
+mesh = SubResource("cylinder_mesh")

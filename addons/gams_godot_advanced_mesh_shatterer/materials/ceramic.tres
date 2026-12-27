@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GAMSShatterMaterial" format=3 uid="uid://o34hmjf3gyhh"]
+
+[ext_resource type="Script" uid="uid://dhsvmmyjf5y63" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_material.gd" id="1_cxibg"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_emnr6"]
+friction = 0.5
+bounce = 0.2
+
+[resource]
+script = ExtResource("1_cxibg")
+effect_material = 5
+uniformity = 0.8
+density = 200.0
+fragment_physics_material = SubResource("PhysicsMaterial_emnr6")
+cut_resistance = 5.0
+blunt_multiplier = 1.5

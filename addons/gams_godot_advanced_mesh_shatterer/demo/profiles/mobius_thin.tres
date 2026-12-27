@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Material" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_4.tres" id="1_nsvfr"]
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_1vdx5"]
+
+[resource]
+script = ExtResource("2_1vdx5")
+interior_material = ExtResource("1_nsvfr")
+cut_resistance = 1.0
+restorable = true
+material_override = ExtResource("1_nsvfr")

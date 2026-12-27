@@ -1,6 +1,6 @@
 // Native port of the Mesh Shatterer geometry kernel.
-// Mirrors addons/mesh_shatterer/core/*.gd (ShatterSlicer, VoronoiFracture,
-// ShatterSimplify and the partial-break parts of FractureData).
+// Mirrors addons/gams_godot_advanced_mesh_shatterer/core/*.gd (GAMSShatterSlicer, GAMSVoronoiFracture,
+// GAMSShatterSimplify and the partial-break parts of GAMSFractureData).
 
 #include "shatter_kernel.h"
 
@@ -17,11 +17,13 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <random>
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#include <map>
 
 using namespace godot;
 
@@ -52,6 +54,10 @@ struct KeyHash {
 		return (size_t)h;
 	}
 };
+
+// Unambiguous names (godot::Key is a different type).
+using WeldKey = Key;
+using WeldKeyHash = KeyHash;
 
 struct EdgeKey {
 	Key a, b;
@@ -364,10 +370,17 @@ std::vector<Vector3> triangulate_loops(const std::vector<std::vector<Vector3>> &
 			outer3 = polys3[i];
 			idx = triangulate_2d(outer2);
 		}
+		// One turn for the whole polygon, by its total: turning single flat
+		// triangles by their own (noise) sign folds them over their
+		// neighbours, and the edge is then covered twice.
+		double total = 0.0;
+		for (size_t k = 0; k + 2 < idx.size(); k += 3) {
+			total += cross2(outer2[idx[k + 1]] - outer2[idx[k]], outer2[idx[k + 2]] - outer2[idx[k]]);
+		}
+		bool flip = (total > 0.0) != want_ccw;
 		for (size_t k = 0; k + 2 < idx.size(); k += 3) {
 			int a = idx[k], b = idx[k + 1], c = idx[k + 2];
-			double area = cross2(outer2[b] - outer2[a], outer2[c] - outer2[a]);
-			if ((area > 0.0) != want_ccw) std::swap(b, c);
+			if (flip) std::swap(b, c);
 			result.push_back(outer3[a]);
 			result.push_back(outer3[b]);
 			result.push_back(outer3[c]);
@@ -440,8 +453,19 @@ std::vector<std::vector<Vector3>> build_loops(const std::vector<Vector3> &sa, co
 			pos[kb] = sb[i];
 			order.push_back(kb);
 		}
+		// A segment found twice (two sheets of surface lying on each other,
+		// e.g. a thin wall left by two cuts) cancels out: skipping only the
+		// second copy left both its ends with an odd number of segments, the
+		// outline walk then stopped there and the whole cap was dropped.
 		std::vector<Key> &la = adj[ka];
-		if (std::find(la.begin(), la.end(), kb) != la.end()) continue;
+		auto found = std::find(la.begin(), la.end(), kb);
+		if (found != la.end()) {
+			la.erase(found);
+			std::vector<Key> &lb = adj[kb];
+			auto back = std::find(lb.begin(), lb.end(), ka);
+			if (back != lb.end()) lb.erase(back);
+			continue;
+		}
 		la.push_back(kb);
 		adj[kb].push_back(ka);
 	}
@@ -528,6 +552,7 @@ void add_cap(Geom &g, const Plane &plane, const std::vector<Vector3> &sa, const 
 // Keeps the part behind the plane (distance <= EPSILON); caps the cut.
 Geom clip(const Geom &g, const Plane &plane, double uv_scale, int tag, bool cap) {
 	Geom out = g.like();
+	const double on_eps = EPSILON;
 	std::vector<Vector3> sa, sb;
 	Vector3 tp[3];
 	double td[3];
@@ -538,7 +563,7 @@ Geom clip(const Geom &g, const Plane &plane, double uv_scale, int tag, bool cap)
 		for (int k = 0; k < 3; k++) {
 			tp[k] = g.p[base + k];
 			td[k] = plane.distance_to(tp[k]);
-			to[k] = td[k] > EPSILON;
+			to[k] = td[k] > on_eps;
 			if (to[k]) n_out++;
 		}
 		if (n_out == 0) {
@@ -562,6 +587,13 @@ Geom clip(const Geom &g, const Plane &plane, double uv_scale, int tag, bool cap)
 			if (to[a] != to[b]) {
 				int i_in = !to[a] ? a : b;
 				int i_out = i_in == a ? b : a;
+				if (td[i_in] >= -on_eps) {
+					// The inner corner lies on the plane: it is the cut point
+					// (a second point a hair away would only make slivers).
+					if (cc < 2) cut[cc] = tp[i_in];
+					cc++;
+					continue;
+				}
 				float f = (float)(td[i_in] / (td[i_in] - td[i_out]));
 				Vector3 p = tp[i_in].lerp(tp[i_out], f);
 				pp[pc] = p;
@@ -575,7 +607,7 @@ Geom clip(const Geom &g, const Plane &plane, double uv_scale, int tag, bool cap)
 		for (int k = 1; k + 1 < pc; k++) {
 			out.add(pp[0], pp[k], pp[k + 1], pn[0], pn[k], pn[k + 1], pu[0], pu[k], pu[k + 1], g.surf[t], g.tag[t]);
 		}
-		if (cc == 2) {
+		if (cc == 2 && cut[0] != cut[1]) {
 			sa.push_back(cut[0]);
 			sb.push_back(cut[1]);
 		}
@@ -1279,7 +1311,7 @@ void refine_split(const Geom &g, int t, int flags, Geom &out) {
 
 } // namespace
 
-Dictionary ShatterKernel::refine(const Dictionary &p_geom, double p_max_edge, int p_max_triangles) {
+Dictionary GAMSShatterKernel::refine(const Dictionary &p_geom, double p_max_edge, int p_max_triangles) {
 	Geom work = from_dict(p_geom);
 	Geom done = work.like();
 	double limit = p_max_edge * p_max_edge;
@@ -1303,38 +1335,780 @@ Dictionary ShatterKernel::refine(const Dictionary &p_geom, double p_max_edge, in
 	return to_dict(done);
 }
 
-Array ShatterKernel::split_parts(const Dictionary &p_geom, double p_tolerance) {
+Variant GAMSShatterKernel::carve(const Dictionary &p_geom, const Array &p_planes, const PackedVector3Array &p_corners,
+		double p_uv_scale, int p_tag, bool p_generous_crop, bool p_open_surface) {
+	Geom g = from_dict(p_geom);
+	std::vector<Plane> planes;
+	for (int i = 0; i < p_planes.size(); i++) planes.push_back(p_planes[i]);
+	if (p_corners.is_empty() || planes.empty()) return Variant();
+	AABB nb(p_corners[0], Vector3());
+	for (int i = 0; i < p_corners.size(); i++) nb.expand_to(p_corners[i]);
+	nb = nb.grow((real_t)(nb.size.length() * 1e-3));
+	AABB gb = g.aabb();
+	if (!gb.intersects(nb)) return Variant();
+	// Triangles near the box, and the rest (kept as they are).
+	Geom near = g.like();
+	Geom out = g.like();
+	for (int t = 0; t < g.tri_count(); t++) {
+		int i = t * 3;
+		AABB tb(g.p[i], Vector3());
+		tb.expand_to(g.p[i + 1]);
+		tb.expand_to(g.p[i + 2]);
+		if (tb.intersects(nb)) near.copy_tri(g, t);
+		else out.copy_tri(g, t);
+	}
+	if (near.empty()) return Variant();
+	// A box face lying exactly on a face of the mesh: move it out a hair.
+	bool any_flat = false;
+	for (Plane &p : planes) {
+		bool flat = false;
+		for (int t = 0; t < near.tri_count() && !flat; t++) {
+			int i = t * 3;
+			if (std::abs(p.distance_to(near.p[i])) < 2e-4 && std::abs(p.distance_to(near.p[i + 1])) < 2e-4 &&
+					std::abs(p.distance_to(near.p[i + 2])) < 2e-4) flat = true;
+		}
+		if (flat) {
+			p.d += 1e-3;
+			any_flat = true;
+		}
+	}
+	// 1. The surface outside the box.
+	Geom rest = near;
+	for (const Plane &p : planes) {
+		Geom outside = clip(rest, Plane(-p.normal, -p.d), p_uv_scale, -1, false);
+		for (int t = 0; t < outside.tri_count(); t++) out.copy_tri(outside, t);
+		rest = clip(rest, p, p_uv_scale, -1, false);
+		if (rest.empty()) break;
+	}
+	if (rest.empty()) return Variant();
+	// 2. The walls: the cross-section on each box face, limited to the face.
+	if (!p_open_surface) {
+		double margin = nb.size.length() * 0.05;
+		if (any_flat || p_generous_crop) margin = std::max(margin, 0.05);
+		Geom local = crop(g, nb.grow((real_t)margin), p_uv_scale);
+		// Walls of earlier notches carry the same tag: they are not new walls.
+		for (auto &t : local.tag) {
+			if (t == p_tag) t = -1;
+		}
+		for (size_t i = 0; i < planes.size(); i++) {
+			const Plane &p = planes[i];
+			Geom outer = clip(local, Plane(-p.normal, -p.d), p_uv_scale, p_tag, true);
+			Geom wall = outer.like();
+			for (int t = 0; t < outer.tri_count(); t++) {
+				if (outer.tag[t] == p_tag && outer.surf[t] == outer.interior) wall.copy_tri(outer, t);
+			}
+			for (size_t j = 0; j < planes.size() && !wall.empty(); j++) {
+				if (j != i) wall = clip(wall, planes[j], p_uv_scale, -1, false);
+			}
+			for (int t = 0; t < wall.tri_count(); t++) out.copy_tri(wall, t);
+		}
+	}
+	// Corners where a box edge leaves the surface come out of several clips
+	// a hair apart: weld them (relative to the size, else they leave
+	// slivers that later repairs fold).
+	weld(out, std::clamp((double)gb.size.length() * 2.5e-4, 1e-4, 1e-3));
+	return to_dict(out);
+}
+
+Dictionary GAMSShatterKernel::dent_mesh(const Dictionary &p_geom, double p_max_edge, int p_max_triangles) {
+	Dictionary refined = refine(p_geom, p_max_edge, p_max_triangles);
+	Geom g = from_dict(refined);
+	PackedVector3Array pos, nrm;
+	PackedVector2Array uvs;
+	PackedInt32Array tris, tri_surf, vsurf;
+	// Share vertices with the same position, normal, uv and surface.
+	struct VKey {
+		WeldKey p;
+		int64_t nx, ny, nz, u, v;
+		int s;
+		bool operator==(const VKey &o) const {
+			return p == o.p && nx == o.nx && ny == o.ny && nz == o.nz && u == o.u && v == o.v && s == o.s;
+		}
+	};
+	struct VKeyHash {
+		size_t operator()(const VKey &k) const {
+			WeldKeyHash h;
+			size_t r = h(k.p);
+			r ^= (size_t)(k.nx * 73856093LL ^ k.ny * 19349663LL ^ k.nz * 83492791LL) + 0x9e3779b9 + (r << 6) + (r >> 2);
+			r ^= (size_t)(k.u * 2654435761LL ^ k.v * 40503LL ^ k.s) + 0x9e3779b9 + (r << 6) + (r >> 2);
+			return r;
+		}
+	};
+	std::unordered_map<VKey, int, VKeyHash> index;
+	for (int t = 0; t < g.tri_count(); t++) {
+		int s = g.surf[t];
+		for (int k = 0; k < 3; k++) {
+			int i = t * 3 + k;
+			VKey key{ weld_key(g.p[i]), (int64_t)std::llround(g.n[i].x * 1000), (int64_t)std::llround(g.n[i].y * 1000),
+				(int64_t)std::llround(g.n[i].z * 1000), (int64_t)std::llround(g.uv[i].x * 1e5), (int64_t)std::llround(g.uv[i].y * 1e5), s };
+			auto it = index.find(key);
+			int v;
+			if (it == index.end()) {
+				v = pos.size();
+				index.emplace(key, v);
+				pos.push_back(g.p[i]);
+				nrm.push_back(g.n[i]);
+				uvs.push_back(g.uv[i]);
+				vsurf.push_back(s);
+			} else {
+				v = it->second;
+			}
+			tris.push_back(v);
+		}
+		tri_surf.push_back(s);
+	}
+	// Triangles per vertex (offsets + flat list).
+	int nv = pos.size();
+	PackedInt32Array vt_count, vt_offset, vt_list;
+	vt_count.resize(nv);
+	vt_count.fill(0);
+	for (int i = 0; i < tris.size(); i++) vt_count.set(tris[i], vt_count[tris[i]] + 1);
+	vt_offset.resize(nv + 1);
+	int acc = 0;
+	for (int v = 0; v < nv; v++) {
+		vt_offset.set(v, acc);
+		acc += vt_count[v];
+	}
+	vt_offset.set(nv, acc);
+	vt_list.resize(acc);
+	PackedInt32Array fill = vt_offset.duplicate();
+	for (int t = 0; t < tri_surf.size(); t++) {
+		for (int k = 0; k < 3; k++) {
+			int v = tris[t * 3 + k];
+			vt_list.set(fill[v], t);
+			fill.set(v, fill[v] + 1);
+		}
+	}
+	// Per surface: used vertices and local indices.
+	std::vector<int> keys;
+	for (int t = 0; t < tri_surf.size(); t++) {
+		if (std::find(keys.begin(), keys.end(), tri_surf[t]) == keys.end()) keys.push_back(tri_surf[t]);
+	}
+	std::sort(keys.begin(), keys.end());
+	Array surfaces;
+	for (int s : keys) {
+		std::unordered_map<int, int> remap;
+		PackedInt32Array verts, idx;
+		for (int t = 0; t < tri_surf.size(); t++) {
+			if (tri_surf[t] != s) continue;
+			for (int k = 0; k < 3; k++) {
+				int v = tris[t * 3 + k];
+				auto it = remap.find(v);
+				int r;
+				if (it == remap.end()) {
+					r = verts.size();
+					remap.emplace(v, r);
+					verts.push_back(v);
+				} else {
+					r = it->second;
+				}
+				idx.push_back(r);
+			}
+		}
+		Array entry;
+		entry.push_back(s);
+		entry.push_back(verts);
+		entry.push_back(idx);
+		surfaces.push_back(entry);
+	}
+	Dictionary out;
+	out["positions"] = pos;
+	out["normals"] = nrm;
+	out["uvs"] = uvs;
+	out["triangles"] = tris;
+	out["triangle_surfaces"] = tri_surf;
+	out["vt_offset"] = vt_offset;
+	out["vt_list"] = vt_list;
+	out["surfaces"] = surfaces;
+	out["interior_surface"] = g.interior;
+	out["winding_sign"] = g.winding;
+	return out;
+}
+
+Array GAMSShatterKernel::split_parts(const Dictionary &p_geom, double p_tolerance) {
 	Array out;
 	for (const Geom &part : split_components(from_dict(p_geom), p_tolerance)) out.append(to_dict(part));
 	return out;
 }
 
-Dictionary ShatterKernel::weld_geometry(const Dictionary &p_geom, double p_tolerance) {
+Dictionary GAMSShatterKernel::weld_geometry(const Dictionary &p_geom, double p_tolerance) {
 	Geom g = from_dict(p_geom);
 	weld(g, p_tolerance);
 	return to_dict(g);
 }
 
-void ShatterKernel::_bind_methods() {
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("fracture", "geom", "seeds", "uv_scale"), &ShatterKernel::fracture);
-	ClassDB::bind_static_method("ShatterKernel",
-			D_METHOD("compute_partial", "geom", "impact", "radius", "count", "seed", "uv_scale", "anchor_y", "height_axis", "simplify"),
-			&ShatterKernel::compute_partial, DEFVAL(true));
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("merge_coplanar", "geom", "dirty"), &ShatterKernel::merge_coplanar);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("slice", "geom", "plane", "uv_scale"), &ShatterKernel::slice);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("prepare_fragments", "cells"), &ShatterKernel::prepare_fragments);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("refine", "geom", "max_edge", "max_triangles"), &ShatterKernel::refine);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("split_parts", "geom", "tolerance"), &ShatterKernel::split_parts);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("weld_geometry", "geom", "tolerance"), &ShatterKernel::weld_geometry);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("mesh_surfaces", "geom"), &ShatterKernel::mesh_surfaces);
-	ClassDB::bind_static_method("ShatterKernel", D_METHOD("get_version"), &ShatterKernel::get_version);
+// ---------------------------------------------------------------- repair (watertight pieces)
+
+namespace {
+
+Vector3 bary(const Vector3 &a, const Vector3 &b, const Vector3 &c, const Vector3 &p) {
+	Vector3 v0 = b - a, v1 = c - a, v2 = p - a;
+	double d00 = v0.dot(v0), d01 = v0.dot(v1), d11 = v1.dot(v1), d20 = v2.dot(v0), d21 = v2.dot(v1);
+	double den = d00 * d11 - d01 * d01;
+	if (std::abs(den) < 1e-20) return Vector3(1, 0, 0);
+	double v = (d11 * d20 - d01 * d21) / den;
+	double w = (d00 * d21 - d01 * d20) / den;
+	return Vector3((real_t)(1.0 - v - w), (real_t)v, (real_t)w);
 }
 
-String ShatterKernel::get_version() {
+// Removes slivers: triangles thinner than the tolerance (all three corners
+// on one line). They cover nothing (the gap they leave is as thin), but every
+// corner along their line would split them again and again (triangle count
+// explodes with every repair).
+void drop_slivers(Geom &g, double tol) {
+	Geom out = g.like();
+	bool dropped = false;
+	for (int t = 0; t < g.tri_count(); t++) {
+		const Vector3 &a = g.p[t * 3], &b = g.p[t * 3 + 1], &c = g.p[t * 3 + 2];
+		double longest = std::max((double)a.distance_to(b), std::max((double)b.distance_to(c), (double)c.distance_to(a)));
+		double twice_area = (b - a).cross(c - a).length();
+		if (longest <= tol || twice_area <= longest * tol) {
+			dropped = true;
+			continue;
+		}
+		out.copy_tri(g, t);
+	}
+	if (dropped) g = std::move(out);
+}
+
+// Triangles on exactly the same three (welded) corners: a pair facing
+// opposite ways is a wall of no thickness and cancels out (every edge keeps
+// its balance), so only what is left over after cancelling stays. Left over
+// from earlier cuts, such stacks showed up as doubled slivers.
+void drop_stacked_impl(Geom &g) {
+	struct Entry {
+		int keep_sign = 0; // +1 / -1 facing; 0 cancelled
+		int plus = 0, minus = 0;
+	};
+	auto less = [](const Vector3 &a, const Vector3 &b) {
+		if (a.x != b.x) return a.x < b.x;
+		if (a.y != b.y) return a.y < b.y;
+		return a.z < b.z;
+	};
+	struct Key {
+		Vector3 v[3];
+	};
+	auto key_less = [&](const Key &a, const Key &b) {
+		for (int i = 0; i < 3; i++) {
+			if (less(a.v[i], b.v[i])) return true;
+			if (less(b.v[i], a.v[i])) return false;
+		}
+		return false;
+	};
+	int count = g.tri_count();
+	{
+		// Quick check first (almost always nothing is stacked): a hash of
+		// the corner set per triangle, sorted.
+		auto bits = [](const Vector3 &v) {
+			uint64_t h = 1469598103934665603ull;
+			for (int i = 0; i < 3; i++) {
+				float f = (float)v[i];
+				uint32_t u;
+				std::memcpy(&u, &f, 4);
+				h = (h ^ u) * 1099511628211ull;
+			}
+			return h;
+		};
+		std::vector<uint64_t> hs(count);
+		for (int t = 0; t < count; t++) {
+			uint64_t a = bits(g.p[t * 3]), b = bits(g.p[t * 3 + 1]), c = bits(g.p[t * 3 + 2]);
+			// Order-free combination of the three corners.
+			hs[t] = (a + b + c) ^ ((a * b) + (b * c) + (c * a)) * 0x9E3779B97F4A7C15ull;
+		}
+		std::sort(hs.begin(), hs.end());
+		if (std::adjacent_find(hs.begin(), hs.end()) == hs.end()) return;
+	}
+	std::map<Key, Entry, decltype(key_less)> groups(key_less);
+	std::vector<Key> keys(count);
+	std::vector<int> sign(count);
+	for (int t = 0; t < count; t++) {
+		Vector3 v[3] = { g.p[t * 3], g.p[t * 3 + 1], g.p[t * 3 + 2] };
+		// Rotate the smallest corner first; the order of the other two is the facing.
+		int m = 0;
+		if (less(v[1], v[m])) m = 1;
+		if (less(v[2], v[m])) m = 2;
+		Vector3 a = v[m], b = v[(m + 1) % 3], c = v[(m + 2) % 3];
+		int sg = 1;
+		if (less(c, b)) {
+			std::swap(b, c);
+			sg = -1;
+		}
+		keys[t] = Key{ { a, b, c } };
+		sign[t] = sg;
+		Entry &e = groups[keys[t]];
+		if (sg > 0) e.plus++;
+		else e.minus++;
+	}
+	bool any = false, multi = false;
+	for (auto &kv : groups) {
+		if (kv.second.plus + kv.second.minus > 1) any = true;
+		if (std::abs(kv.second.plus - kv.second.minus) > 1) multi = true;
+	}
+	if (!any) return;
+	// The same face twice in the same direction (emitted twice by a cut):
+	// its edges then each have one surplus copy in that direction. As many
+	// copies as all three edges have surplus for go; a stack that other
+	// faces account for (shells really lying on each other) stays.
+	std::map<Key, int, decltype(key_less)> limit(key_less);
+	if (multi) {
+		struct EKey {
+			Vector3 a, b;
+		};
+		auto ekey_less = [&](const EKey &x, const EKey &y) {
+			if (less(x.a, y.a)) return true;
+			if (less(y.a, x.a)) return false;
+			return less(x.b, y.b);
+		};
+		std::map<EKey, int, decltype(ekey_less)> bal(ekey_less);
+		auto add_edge = [&](const Vector3 &p, const Vector3 &q) {
+			// Stored with the smaller corner first; +1 for p->q in that order.
+			if (less(p, q)) bal[EKey{ p, q }]++;
+			else bal[EKey{ q, p }]--;
+		};
+		for (int t = 0; t < count; t++) {
+			for (int k = 0; k < 3; k++) add_edge(g.p[t * 3 + k], g.p[t * 3 + (k + 1) % 3]);
+		}
+		auto surplus = [&](const Vector3 &p, const Vector3 &q) {
+			int v = less(p, q) ? bal[EKey{ p, q }] : -bal[EKey{ q, p }];
+			return v;
+		};
+		for (auto &kv : groups) {
+			int net = kv.second.plus - kv.second.minus;
+			if (std::abs(net) <= 1) continue;
+			// Corners in the winning facing's order.
+			Vector3 a = kv.first.v[0], b = kv.first.v[1], c = kv.first.v[2];
+			if (net < 0) std::swap(b, c);
+			int extra = std::min(surplus(a, b), std::min(surplus(b, c), surplus(c, a)));
+			extra = std::max(0, std::min(extra, std::abs(net) - 1));
+			limit[kv.first] = std::abs(net) - extra;
+		}
+	}
+	Geom out = g.like();
+	for (int t = 0; t < count; t++) {
+		Entry &e = groups[keys[t]];
+		if (e.plus + e.minus <= 1) {
+			out.copy_tri(g, t);
+			continue;
+		}
+		// Keep the first |plus - minus| triangles of the facing that wins.
+		int net = e.plus - e.minus;
+		int want = net > 0 ? 1 : -1;
+		int keep = std::abs(net);
+		if (keep > 1) {
+			auto it = limit.find(keys[t]);
+			if (it != limit.end()) keep = it->second;
+		}
+		if (net != 0 && sign[t] == want && e.keep_sign < keep) {
+			e.keep_sign++;
+			out.copy_tri(g, t);
+		}
+	}
+	g = std::move(out);
+}
+
+// Ear clipping of a triangle's outline with extra points on (or within the
+// tolerance next to) its edges, in the triangle's plane and winding. No new
+// points; ears that would be flipped or empty are never cut. False if the
+// outline can't be split cleanly (the caller keeps the triangle as it is).
+static bool ear_clip_outline(const std::vector<Vector3> &loop, const Vector3 &normal, double eps, double min_height,
+		std::vector<std::array<int, 3>> &out) {
+	int n = (int)loop.size();
+	if (n < 3) return false;
+	int axis = 0;
+	if (std::abs(normal.y) > std::abs(normal[axis])) axis = 1;
+	if (std::abs(normal.z) > std::abs(normal[axis])) axis = 2;
+	int ua = (axis + 1) % 3, va = (axis + 2) % 3;
+	double sign = normal[axis] > 0 ? 1.0 : -1.0;
+	std::vector<double> x(n), y(n);
+	for (int k = 0; k < n; k++) {
+		x[k] = loop[k][ua];
+		y[k] = loop[k][va];
+	}
+	auto area2 = [&](int a, int b, int c) {
+		return sign * ((x[b] - x[a]) * (y[c] - y[a]) - (y[b] - y[a]) * (x[c] - x[a]));
+	};
+	double total = 0.0;
+	for (int k = 0; k < n; k++) {
+		int k1 = (k + 1) % n;
+		total += x[k] * y[k1] - x[k1] * y[k];
+	}
+	total *= sign;
+	if (total <= eps) return false;
+	std::vector<int> idx(n);
+	for (int k = 0; k < n; k++) idx[k] = k;
+	double sum = 0.0;
+	while (idx.size() > 3) {
+		int m = (int)idx.size();
+		bool clipped = false;
+		for (int k = 0; k < m && !clipped; k++) {
+			int ia = idx[(k + m - 1) % m], ib = idx[k], ic = idx[(k + 1) % m];
+			double a2 = area2(ia, ib, ic);
+			if (a2 <= eps) continue;
+			// No ears lower than the tolerance (they would only be slivers
+			// along a straight run of points).
+			double longest = std::max(loop[ia].distance_to(loop[ib]), std::max(loop[ib].distance_to(loop[ic]), loop[ic].distance_to(loop[ia])));
+			if (a2 * std::sqrt(normal.length_squared()) / std::max(1e-30, (double)std::abs(normal[axis])) < longest * min_height) continue;
+			// No other point inside the ear or on its edges: a point on the
+			// new diagonal (a straight run of the outline) would be lost.
+			bool inside = false;
+			auto len2d = [&](int a, int b) { return std::sqrt((x[b] - x[a]) * (x[b] - x[a]) + (y[b] - y[a]) * (y[b] - y[a])); };
+			double on = min_height * 0.5 * std::abs((double)normal[axis]) / std::max(1e-30, (double)std::sqrt(normal.length_squared()));
+			double lab = len2d(ia, ib) * on, lbc = len2d(ib, ic) * on, lca = len2d(ic, ia) * on;
+			for (int j : idx) {
+				if (j == ia || j == ib || j == ic) continue;
+				if (loop[j].distance_squared_to(loop[ia]) <= min_height * min_height || loop[j].distance_squared_to(loop[ib]) <= min_height * min_height ||
+						loop[j].distance_squared_to(loop[ic]) <= min_height * min_height) continue;
+				if (area2(ia, ib, j) > -lab && area2(ib, ic, j) > -lbc && area2(ic, ia, j) > -lca) {
+					inside = true;
+					break;
+				}
+			}
+			if (inside) continue;
+			out.push_back({ ia, ib, ic });
+			sum += a2;
+			idx.erase(idx.begin() + k);
+			clipped = true;
+		}
+		if (!clipped) break; // only straight runs left (or a fold)
+	}
+	// Points left over (a straight run nothing was clipped from) would leave
+	// their edges uncovered: the caller does it another way.
+	if (idx.size() != 3) return false;
+	{
+		double a2 = area2(idx[0], idx[1], idx[2]);
+		double longest = std::max(loop[idx[0]].distance_to(loop[idx[1]]), std::max(loop[idx[1]].distance_to(loop[idx[2]]), loop[idx[2]].distance_to(loop[idx[0]])));
+		if (!(a2 > eps && a2 * std::sqrt(normal.length_squared()) / std::max(1e-30, (double)std::abs(normal[axis])) >= longest * min_height)) return false;
+		out.push_back({ idx[0], idx[1], idx[2] });
+		sum += a2;
+	}
+	// All of the triangle covered, nothing twice.
+	return std::abs(sum - total) <= std::max(eps * n, total * 1e-3);
+}
+
+void fix_t_junctions_impl(Geom &g, double tol, const AABB &region) {
+	bool limited = region.has_volume();
+	AABB reg = limited ? region.grow((real_t)(tol * 10.0)) : AABB();
+	{
+		// Flat slivers (lower than the tolerance) only stitch T-junctions
+		// shut; the split below does that properly, and with both the result
+		// would cover those edges twice.
+		Geom kept = g.like();
+		bool dropped = false;
+		for (int t = 0; t < g.tri_count(); t++) {
+			int i = t * 3;
+			const Vector3 &a = g.p[i], &b = g.p[i + 1], &c = g.p[i + 2];
+			double longest = std::max(a.distance_to(b), std::max(b.distance_to(c), c.distance_to(a)));
+			bool inside = !limited || reg.has_point(a) || reg.has_point(b) || reg.has_point(c);
+			if (inside && longest > 0.0 && (double)(b - a).cross(c - a).length() < longest * tol) {
+				dropped = true;
+				continue;
+			}
+			kept.copy_tri(g, t);
+		}
+		if (dropped) g = std::move(kept);
+	}
+	int count = g.tri_count();
+	if (count == 0) return;
+	// Cell size from the mean spacing of the corners (area per corner):
+	// after cuts a mesh has big faces next to dense patches of small ones,
+	// and cells sized by the edges held hundreds of corners there. Edges
+	// walk through the cells they cross, so long ones stay cheap.
+	double area = 0.0;
+	for (int t = 0; t < count; t++) area += (double)(g.p[t * 3 + 1] - g.p[t * 3]).cross(g.p[t * 3 + 2] - g.p[t * 3]).length() * 0.5;
+	double spacing = std::sqrt(area / std::max(1, count / 2));
+	double cell = std::max(std::max(spacing * 0.75, (double)g.aabb().size.length() / 1024.0), tol * 100.0);
+	double inv = 1.0 / cell;
+	auto cell_of = [&](const Vector3 &p) {
+		return Key{ (int64_t)std::floor(p.x * inv), (int64_t)std::floor(p.y * inv), (int64_t)std::floor(p.z * inv) };
+	};
+	// Unique corners per cell.
+	std::unordered_map<Key, std::vector<Vector3>, KeyHash> grid;
+	real_t reach_pt = (real_t)(tol * 2.0);
+	{
+		double qinv = 1.0 / tol;
+		std::unordered_set<Key, KeyHash> seen;
+		for (const Vector3 &p : g.p) {
+			if (limited && !reg.has_point(p)) continue;
+			Key q{ (int64_t)std::llround(p.x * qinv), (int64_t)std::llround(p.y * qinv), (int64_t)std::llround(p.z * qinv) };
+			if (!seen.insert(q).second) continue;
+			// In every cell its tolerance box reaches: an edge then only has
+			// to look in the cells it runs through.
+			Key lo = cell_of(p - Vector3(reach_pt, reach_pt, reach_pt));
+			Key hi = cell_of(p + Vector3(reach_pt, reach_pt, reach_pt));
+			for (int64_t x = lo.x; x <= hi.x; x++)
+				for (int64_t y = lo.y; y <= hi.y; y++)
+					for (int64_t z = lo.z; z <= hi.z; z++)
+						grid[Key{ x, y, z }].push_back(p);
+		}
+	}
+	Geom out = g.like();
+	std::vector<std::pair<double, Vector3>> on_edge[3];
+	for (int t = 0; t < count; t++) {
+		int i = t * 3;
+		const Vector3 corners[3] = { g.p[i], g.p[i + 1], g.p[i + 2] };
+		if (limited) {
+			AABB tb(corners[0], Vector3());
+			tb.expand_to(corners[1]);
+			tb.expand_to(corners[2]);
+			if (!tb.intersects(reg)) {
+				out.copy_tri(g, t);
+				continue;
+			}
+		}
+		bool any = false;
+		for (int e = 0; e < 3; e++) {
+			on_edge[e].clear();
+			const Vector3 &a = corners[e];
+			const Vector3 &b = corners[(e + 1) % 3];
+			Vector3 ab = b - a;
+			double len2 = ab.length_squared();
+			if (len2 < tol * tol) continue;
+			auto scan = [&](const Key &c) {
+				auto it = grid.find(c);
+				if (it == grid.end()) return;
+				for (const Vector3 &p : it->second) {
+					double s = (double)(p - a).dot(ab) / len2;
+					if (s <= 1e-4 || s >= 1.0 - 1e-4) continue;
+					if ((a + ab * (real_t)s).distance_squared_to(p) <= tol * tol) { // (not more: slivers above the tolerance stay, and their tips are no T-junctions)
+						on_edge[e].push_back({ s, p });
+						any = true;
+					}
+				}
+			};
+			// The cells the edge runs through (3D DDA).
+			{
+				Key c = cell_of(a), last = cell_of(b);
+				int64_t ci[3] = { c.x, c.y, c.z };
+				int64_t li[3] = { last.x, last.y, last.z };
+				int step[3];
+				double tmax[3], tdelta[3];
+				for (int ax = 0; ax < 3; ax++) {
+					double d = ab[ax];
+					if (d > 0.0) {
+						step[ax] = 1;
+						tmax[ax] = ((double)(ci[ax] + 1) * cell - a[ax]) / d;
+						tdelta[ax] = cell / d;
+					} else if (d < 0.0) {
+						step[ax] = -1;
+						tmax[ax] = ((double)ci[ax] * cell - a[ax]) / d;
+						tdelta[ax] = -cell / d;
+					} else {
+						step[ax] = 0;
+						tmax[ax] = INFINITY;
+						tdelta[ax] = INFINITY;
+					}
+				}
+				scan(Key{ ci[0], ci[1], ci[2] });
+				int64_t guard = std::llabs(li[0] - ci[0]) + std::llabs(li[1] - ci[1]) + std::llabs(li[2] - ci[2]) + 3;
+				while ((ci[0] != li[0] || ci[1] != li[1] || ci[2] != li[2]) && guard-- > 0) {
+					int ax = tmax[0] < tmax[1] ? (tmax[0] < tmax[2] ? 0 : 2) : (tmax[1] < tmax[2] ? 1 : 2);
+					if (tmax[ax] > 1.0) break;
+					ci[ax] += step[ax];
+					tmax[ax] += tdelta[ax];
+					scan(Key{ ci[0], ci[1], ci[2] });
+				}
+			}
+		}
+		if (!any) {
+			out.copy_tri(g, t);
+			continue;
+		}
+		// The triangle's outline with the extra points, split by ear clipping
+		// (a fan from the centre or a corner flips small parts of slivers
+		// whose extra points lie a hair outside, which leaves folds).
+		std::vector<Vector3> loop;
+		for (int e = 0; e < 3; e++) {
+			loop.push_back(corners[e]);
+			std::sort(on_edge[e].begin(), on_edge[e].end(),
+					[](const std::pair<double, Vector3> &x, const std::pair<double, Vector3> &y) { return x.first < y.first; });
+			for (auto &q : on_edge[e]) {
+				if (loop.back().distance_squared_to(q.second) > tol * tol) loop.push_back(q.second);
+			}
+		}
+		while (loop.size() > 3 && loop.back().distance_squared_to(loop.front()) <= tol * tol) loop.pop_back();
+		Vector3 normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]);
+		std::vector<std::array<int, 3>> parts;
+		if (loop.size() <= 3 || !ear_clip_outline(loop, normal, tol * tol * 1e-3, tol, parts)) {
+			out.copy_tri(g, t);
+			continue;
+		}
+		auto attr = [&](const Vector3 &p, Vector3 &n, Vector2 &uv) {
+			Vector3 w = bary(corners[0], corners[1], corners[2], p);
+			n = g.n[i] * w.x + g.n[i + 1] * w.y + g.n[i + 2] * w.z;
+			n = n.length_squared() > 1e-12 ? n.normalized() : g.n[i];
+			uv = g.uv[i] * w.x + g.uv[i + 1] * w.y + g.uv[i + 2] * w.z;
+		};
+		for (const auto &tri : parts) {
+			Vector3 n0, n1, n2;
+			Vector2 u0, u1, u2;
+			attr(loop[tri[0]], n0, u0);
+			attr(loop[tri[1]], n1, u1);
+			attr(loop[tri[2]], n2, u2);
+			out.add(loop[tri[0]], loop[tri[1]], loop[tri[2]], n0, n1, n2, u0, u1, u2, g.surf[t], g.tag[t]);
+		}
+	}
+	g = std::move(out);
+}
+
+// Fills loops of edges that only one face uses (holes) with interior faces.
+int close_holes_impl(Geom &g, double tol) {
+	double inv = 1.0 / tol;
+	auto key = [&](const Vector3 &p) {
+		return Key{ (int64_t)std::llround(p.x * inv), (int64_t)std::llround(p.y * inv), (int64_t)std::llround(p.z * inv) };
+	};
+	// Directed edges; an edge is open when its reverse is missing.
+	std::unordered_map<EdgeKey, int, EdgeHash> count;
+	std::unordered_map<Key, Vector3, KeyHash> where;
+	for (int t = 0; t < g.tri_count(); t++) {
+		for (int e = 0; e < 3; e++) {
+			const Vector3 &a = g.p[t * 3 + e];
+			const Vector3 &b = g.p[t * 3 + (e + 1) % 3];
+			Key ka = key(a), kb = key(b);
+			if (ka == kb) continue;
+			where[ka] = a;
+			where[kb] = b;
+			count[EdgeKey{ ka, kb }]++;
+		}
+	}
+	// Open edges a->b: the hole runs b->a.
+	std::unordered_map<Key, std::vector<Key>, KeyHash> next;
+	int open = 0;
+	for (auto &it : count) {
+		EdgeKey rev{ it.first.b, it.first.a };
+		auto r = count.find(rev);
+		int extra = it.second - (r == count.end() ? 0 : r->second);
+		for (int k = 0; k < extra; k++) {
+			next[it.first.b].push_back(it.first.a);
+			open++;
+		}
+	}
+	if (open == 0) return 0;
+	int filled = 0;
+	for (auto &start : next) {
+		while (!start.second.empty()) {
+			std::vector<Key> loop;
+			Key cur = start.first;
+			bool closed = false;
+			for (int guard = 0; guard < open + 1; guard++) {
+				auto it = next.find(cur);
+				if (it == next.end() || it->second.empty()) break;
+				Key nxt = it->second.back();
+				it->second.pop_back();
+				loop.push_back(cur);
+				cur = nxt;
+				if (cur == start.first) {
+					closed = true;
+					break;
+				}
+			}
+			if (!closed || loop.size() < 3) continue;
+			// A loop through the same corner twice (two holes touching at a
+			// point) is filled as its simple parts: one fan over both would
+			// cover the edges to its centre twice.
+			std::vector<std::vector<Key>> simple;
+			{
+				std::vector<Key> stack;
+				std::unordered_map<Key, int, KeyHash> at;
+				for (const Key &k : loop) {
+					auto f = at.find(k);
+					if (f != at.end()) {
+						int from = f->second;
+						std::vector<Key> sub(stack.begin() + from, stack.end());
+						if (sub.size() >= 3) simple.push_back(std::move(sub));
+						for (size_t r = from + 1; r < stack.size(); r++) at.erase(stack[r]);
+						stack.resize(from + 1);
+						continue;
+					}
+					at[k] = (int)stack.size();
+					stack.push_back(k);
+				}
+				if (stack.size() >= 3) simple.push_back(std::move(stack));
+			}
+			for (const std::vector<Key> &part : simple) {
+				std::vector<Vector3> pts;
+				for (const Key &k : part) pts.push_back(where[k]);
+				Vector3 centre;
+				for (const Vector3 &p : pts) centre += p;
+				centre /= (real_t)pts.size();
+				Vector3 face;
+				for (size_t k = 0; k < pts.size(); k++) face += (pts[k] - centre).cross(pts[(k + 1) % pts.size()] - centre);
+				// (The patch faces the loop's way; outward is that times the
+				// winding. A flat loop still gets its patch: the edges close.)
+				Vector3 normal = face.length_squared() > 1e-30 ? face.normalized() * (real_t)g.winding : Vector3(0, 1, 0);
+				// Planar UVs like other cut faces.
+				Vector3 ax_u = std::abs(normal.y) < 0.9 ? normal.cross(Vector3(0, 1, 0)).normalized() : normal.cross(Vector3(1, 0, 0)).normalized();
+				Vector3 ax_v = normal.cross(ax_u);
+				auto uv = [&](const Vector3 &p) { return Vector2(p.dot(ax_u), p.dot(ax_v)); };
+				// Ear clipping keeps thin or bent holes inside their outline; a
+				// fan from the centre folds over where the centre lies outside.
+				std::vector<std::array<int, 3>> ears;
+				if (pts.size() > 3 && ear_clip_outline(pts, face, 0.0, 0.0, ears)) {
+					for (const auto &e : ears) {
+						g.add(pts[e[0]], pts[e[1]], pts[e[2]], normal, normal, normal, uv(pts[e[0]]), uv(pts[e[1]]), uv(pts[e[2]]), g.interior, -1);
+					}
+				} else if (pts.size() == 3) {
+					g.add(pts[0], pts[1], pts[2], normal, normal, normal, uv(pts[0]), uv(pts[1]), uv(pts[2]), g.interior, -1);
+				} else {
+					for (size_t k = 0; k < pts.size(); k++) {
+						const Vector3 &p0 = pts[k];
+						const Vector3 &p1 = pts[(k + 1) % pts.size()];
+						g.add(p0, p1, centre, normal, normal, normal, uv(p0), uv(p1), uv(centre), g.interior, -1);
+					}
+				}
+			}
+			filled++;
+		}
+	}
+	return filled;
+}
+
+} // namespace
+
+Dictionary GAMSShatterKernel::repair_geometry(const Dictionary &p_geom, double p_tolerance, const AABB &p_region,
+		bool p_close_holes) {
+	Geom g = from_dict(p_geom);
+	double tol = std::max(p_tolerance, 1e-9);
+	weld(g, tol);
+	drop_slivers(g, tol);
+	fix_t_junctions_impl(g, tol, p_region);
+	drop_stacked_impl(g);
+	int holes = 0;
+	if (p_close_holes) holes = close_holes_impl(g, tol);
+	Dictionary d = to_dict(g);
+	d["holes_filled"] = holes;
+	return d;
+}
+
+void GAMSShatterKernel::_bind_methods() {
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("fracture", "geom", "seeds", "uv_scale"), &GAMSShatterKernel::fracture);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("reduce_hull", "points"), &GAMSShatterKernel::reduce_hull);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("compound_hulls", "points", "seeds"), &GAMSShatterKernel::compound_hulls);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("is_roughly_convex", "positions", "winding", "tolerance"), &GAMSShatterKernel::is_roughly_convex);
+	ClassDB::bind_static_method("GAMSShatterKernel",
+			D_METHOD("compute_partial", "geom", "impact", "radius", "count", "seed", "uv_scale", "anchor_y", "height_axis", "simplify"),
+			&GAMSShatterKernel::compute_partial, DEFVAL(true));
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("merge_coplanar", "geom", "dirty"), &GAMSShatterKernel::merge_coplanar);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("slice", "geom", "plane", "uv_scale"), &GAMSShatterKernel::slice);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("clip_convex", "geom", "planes", "uv_scale"), &GAMSShatterKernel::clip_convex);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("prepare_fragments", "cells"), &GAMSShatterKernel::prepare_fragments);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("refine", "geom", "max_edge", "max_triangles"), &GAMSShatterKernel::refine);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("dent_mesh", "geom", "max_edge", "max_triangles"), &GAMSShatterKernel::dent_mesh);
+	ClassDB::bind_static_method("GAMSShatterKernel",
+			D_METHOD("carve", "geom", "planes", "corners", "uv_scale", "tag", "generous_crop", "open_surface"),
+			&GAMSShatterKernel::carve);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("split_parts", "geom", "tolerance"), &GAMSShatterKernel::split_parts);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("weld_geometry", "geom", "tolerance"), &GAMSShatterKernel::weld_geometry);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("repair_geometry", "geom", "tolerance", "region", "close_holes"),
+			&GAMSShatterKernel::repair_geometry);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("mesh_surfaces", "geom"), &GAMSShatterKernel::mesh_surfaces);
+	ClassDB::bind_static_method("GAMSShatterKernel", D_METHOD("get_version"), &GAMSShatterKernel::get_version);
+}
+
+String GAMSShatterKernel::get_version() {
 	return "1";
 }
 
-Array ShatterKernel::fracture(const Dictionary &p_geom, const PackedVector3Array &p_seeds, double p_uv_scale) {
+Array GAMSShatterKernel::fracture(const Dictionary &p_geom, const PackedVector3Array &p_seeds, double p_uv_scale) {
 	Geom g = from_dict(p_geom);
 	std::vector<Vector3> seeds(p_seeds.ptr(), p_seeds.ptr() + p_seeds.size());
 	Array cells;
@@ -1345,7 +2119,7 @@ Array ShatterKernel::fracture(const Dictionary &p_geom, const PackedVector3Array
 	return cells;
 }
 
-Dictionary ShatterKernel::compute_partial(const Dictionary &p_geom, const Vector3 &p_impact, double p_radius,
+Dictionary GAMSShatterKernel::compute_partial(const Dictionary &p_geom, const Vector3 &p_impact, double p_radius,
 		int p_count, int64_t p_seed, double p_uv_scale, double p_anchor_y, const Vector3 &p_height_axis, bool p_simplify) {
 	Dictionary result;
 	Geom g = from_dict(p_geom);
@@ -1430,7 +2204,18 @@ Dictionary ShatterKernel::compute_partial(const Dictionary &p_geom, const Vector
 	return result;
 }
 
-Array ShatterKernel::slice(const Dictionary &p_geom, const Plane &p_plane, double p_uv_scale) {
+Variant GAMSShatterKernel::clip_convex(const Dictionary &p_geom, const Array &p_planes, double p_uv_scale) {
+	// What lies behind all planes, capped at each (one call instead of a
+	// slice per plane that also builds the unused front halves).
+	Geom g = from_dict(p_geom);
+	for (int i = 0; i < p_planes.size() && !g.empty(); i++) {
+		g = clip(g, (Plane)p_planes[i], p_uv_scale, -1, true);
+	}
+	if (g.empty()) return Variant();
+	return to_dict(g);
+}
+
+Array GAMSShatterKernel::slice(const Dictionary &p_geom, const Plane &p_plane, double p_uv_scale) {
 	Geom g = from_dict(p_geom);
 	Array out;
 	Geom behind = clip(g, p_plane, p_uv_scale, -1, true);
@@ -1553,18 +2338,146 @@ Array surface_arrays(const Geom &g, const std::vector<int> &tris) {
 	return arrays;
 }
 
+// Directions spread evenly over the sphere (Fibonacci), for hull reduction.
+const std::vector<Vector3> &hull_directions() {
+	static std::vector<Vector3> dirs = [] {
+		std::vector<Vector3> d;
+		const int n = 162;
+		const double golden = 3.14159265358979 * (3.0 - std::sqrt(5.0));
+		for (int i = 0; i < n; i++) {
+			double y = 1.0 - (i + 0.5) * 2.0 / n;
+			double r = std::sqrt(std::max(0.0, 1.0 - y * y));
+			double a = golden * i;
+			d.push_back(Vector3((real_t)(std::cos(a) * r), (real_t)y, (real_t)(std::sin(a) * r)));
+		}
+		return d;
+	}();
+	return dirs;
+}
+
+// Keeps only the corners that stick out furthest in some direction: a
+// collision hull with at most ~160 corners instead of every vertex (faces
+// split for watertight pieces add many points inside the faces, and the
+// physics engine builds its hull from all of them).
+PackedVector3Array reduce_hull_vec(const std::vector<Vector3> &pts) {
+	const size_t keep_all = 64;
+	PackedVector3Array out;
+	if (pts.size() <= keep_all) {
+		for (const Vector3 &p : pts) out.append(p);
+		return out;
+	}
+	Vector3 c;
+	for (const Vector3 &p : pts) c += p;
+	c /= (real_t)pts.size();
+	std::vector<char> pick(pts.size(), 0);
+	for (const Vector3 &d : hull_directions()) {
+		size_t best = 0;
+		real_t best_d = -1e30f;
+		for (size_t i = 0; i < pts.size(); i++) {
+			real_t v = (pts[i] - c).dot(d);
+			if (v > best_d) {
+				best_d = v;
+				best = i;
+			}
+		}
+		pick[best] = 1;
+	}
+	for (size_t i = 0; i < pts.size(); i++) {
+		if (pick[i]) out.append(pts[i]);
+	}
+	return out;
+}
+
+PackedVector3Array reduce_hull_impl(const PackedVector3Array &pts) {
+	// (A plain copy first: indexing the packed array in the inner loop is slow.)
+	std::vector<Vector3> v(pts.size());
+	for (int i = 0; i < pts.size(); i++) v[i] = pts[i];
+	return reduce_hull_vec(v);
+}
+
 PackedVector3Array hull_points(const Geom &g) {
 	std::unordered_set<Key, KeyHash> seen;
-	PackedVector3Array pts;
+	std::vector<Vector3> pts;
 	for (const Vector3 &p : g.p) {
-		if (seen.insert(weld_key(p)).second) pts.append(p);
+		if (seen.insert(weld_key(p)).second) pts.push_back(p);
 	}
-	return pts;
+	return reduce_hull_vec(pts);
+}
+
+Array compound_hulls_impl(const PackedVector3Array &p_points, const PackedVector3Array &p_seeds) {
+	// Collision hulls of a concave piece: its corners grouped by the nearest
+	// seed, one reduced hull per group. Each hull lies inside the piece's part
+	// of that Voronoi cell (no caps, so a hair smaller): much cheaper than
+	// cutting the cells, and it never bridges a gap of the piece.
+	Array out;
+	int ns = p_seeds.size();
+	if (ns < 2) return out;
+	std::vector<Vector3> seeds(ns);
+	for (int k = 0; k < ns; k++) seeds[k] = p_seeds[k];
+	std::vector<std::vector<Vector3>> groups(ns);
+	std::unordered_set<Key, KeyHash> seen;
+	for (int i = 0; i < p_points.size(); i++) {
+		Vector3 p = p_points[i];
+		if (!seen.insert(weld_key(p)).second) continue;
+		int best = 0;
+		real_t best_d = p.distance_squared_to(seeds[0]);
+		for (int k = 1; k < ns; k++) {
+			real_t d = p.distance_squared_to(seeds[k]);
+			if (d < best_d) {
+				best_d = d;
+				best = k;
+			}
+		}
+		groups[best].push_back(p);
+	}
+	int used = 0;
+	for (const std::vector<Vector3> &grp : groups) {
+		if (grp.size() < 4) continue;
+		out.append(reduce_hull_vec(grp));
+		used++;
+	}
+	if (used < 2) out.clear();
+	return out;
 }
 
 } // namespace
 
-Dictionary ShatterKernel::mesh_surfaces(const Dictionary &p_geom) {
+PackedVector3Array GAMSShatterKernel::reduce_hull(const PackedVector3Array &p_points) {
+	return reduce_hull_impl(p_points);
+}
+
+bool GAMSShatterKernel::is_roughly_convex(const PackedVector3Array &p_positions, double p_winding, double p_tolerance) {
+	// Same test as the script: no corner more than the tolerance in front of
+	// any of ~96 sampled faces.
+	int n = p_positions.size();
+	if (n < 3) return true;
+	std::vector<Vector3> pts(n);
+	AABB box(p_positions[0], Vector3());
+	for (int i = 0; i < n; i++) {
+		pts[i] = p_positions[i];
+		box.expand_to(pts[i]);
+	}
+	double tol = p_tolerance * std::max(1e-3, (double)box.size.length());
+	int count = n / 3;
+	int stride = std::max(1, count / 96);
+	for (int t = 0; t < count; t += stride) {
+		const Vector3 &a = pts[t * 3], &b = pts[t * 3 + 1], &c = pts[t * 3 + 2];
+		Vector3 nn = (b - a).cross(c - a);
+		if (nn.length_squared() < 1e-14) continue;
+		nn = (nn * (real_t)p_winding).normalized();
+		double d = nn.dot(a);
+		for (const Vector3 &p : pts) {
+			if ((double)nn.dot(p) - d > tol) return false;
+		}
+	}
+	return true;
+}
+
+Array GAMSShatterKernel::compound_hulls(const PackedVector3Array &p_points, const PackedVector3Array &p_seeds) {
+	return compound_hulls_impl(p_points, p_seeds);
+}
+
+Dictionary GAMSShatterKernel::mesh_surfaces(const Dictionary &p_geom) {
 	Geom g = from_dict(p_geom);
 	std::vector<int> keys;
 	std::unordered_map<int, std::vector<int>> buckets;
@@ -1589,7 +2502,7 @@ Dictionary ShatterKernel::mesh_surfaces(const Dictionary &p_geom) {
 	return d;
 }
 
-Array ShatterKernel::prepare_fragments(const Array &p_cells) {
+Array GAMSShatterKernel::prepare_fragments(const Array &p_cells) {
 	Array out;
 	for (int c = 0; c < p_cells.size(); c++) {
 		Geom g = from_dict(p_cells[c]);
@@ -1627,6 +2540,6 @@ Array ShatterKernel::prepare_fragments(const Array &p_cells) {
 	return out;
 }
 
-Dictionary ShatterKernel::merge_coplanar(const Dictionary &p_geom, const AABB &p_dirty) {
+Dictionary GAMSShatterKernel::merge_coplanar(const Dictionary &p_geom, const AABB &p_dirty) {
 	return to_dict(merge_coplanar_impl(from_dict(p_geom), p_dirty));
 }

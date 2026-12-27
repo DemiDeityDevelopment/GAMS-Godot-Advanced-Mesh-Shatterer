@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://w4uty53r3o6q"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_pat"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_pat"]
+
+[sub_resource type="StandardMaterial3D" id="teal_mat"]
+albedo_color = Color(0.2, 0.75, 0.7, 1)
+roughness = 0.4
+
+[sub_resource type="SphereMesh" id="pattern_sphere_mesh"]
+material = SubResource("teal_mat")
+radius = 0.75
+height = 1.5
+
+[resource]
+script = ExtResource("2_pat")
+fracture_pattern = 3
+pattern_cell_size = 0.3
+interior_material = ExtResource("1_pat")
+effect_material = 5
+restorable = true
+mesh = SubResource("pattern_sphere_mesh")

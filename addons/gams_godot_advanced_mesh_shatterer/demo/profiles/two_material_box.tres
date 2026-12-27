@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=4 uid="uid://d4m54uoml47m6"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_lncry"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_k7gfc"]
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_gkqsd"]
+_surfaces = [{
+"aabb": AABB(-0.55, -0.55, -0.55, 1.1, 1.1, 1.1),
+"attribute_data": PackedByteArray("zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/"),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 24,
+"vertex_data": PackedByteArray("zcwMP83MDL/NzAw/zcwMP83MDD/NzAw/zcwMP83MDD/NzAy/zcwMP83MDL/NzAw/zcwMP83MDD/NzAy/zcwMP83MDL/NzAy/zcwMv83MDL/NzAy/zcwMv83MDD/NzAy/zcwMv83MDD/NzAw/zcwMv83MDL/NzAy/zcwMv83MDD/NzAw/zcwMv83MDL/NzAw/zcwMv83MDL/NzAw/zcwMv83MDD/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMP83MDL/NzAw/zcwMP83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDD/NzAy/zcwMP83MDL/NzAy/zcwMv83MDD/NzAy/zcwMv83MDL/NzAy/////f/9//z////9//3//P////3//f/8/////f/9//z////9//3//P////3//f/8/AAD/f///AAAAAP9///8AAAAA/3///wAAAAD/f///AAAAAP9///8AAAAA/3///wAA/3//fwAA/z//f/9/AAD/P/9//38AAP8//3//fwAA/z//f/9/AAD/P/9//38AAP8//////////z//////////P/////////8//////////z//////////P/////////8/")
+}, {
+"aabb": AABB(-0.55, -0.55, -0.55, 1.1, 1.1, 1.1),
+"attribute_data": PackedByteArray("zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/zcwMP83MDD/NzAw/zcwMv83MDL/NzAy/zcwMP83MDD/NzAy/zcwMv83MDL/NzAw/"),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 12,
+"vertex_data": PackedByteArray("zcwMv83MDD/NzAy/zcwMP83MDD/NzAy/zcwMP83MDD/NzAw/zcwMv83MDD/NzAy/zcwMP83MDD/NzAw/zcwMv83MDD/NzAw/zcwMv83MDL/NzAw/zcwMP83MDL/NzAw/zcwMP83MDL/NzAy/zcwMv83MDL/NzAw/zcwMP83MDL/NzAy/zcwMv83MDL/NzAy//3//////AAD/f/////8AAP9//////wAA/3//////AAD/f/////8AAP9//////wAA/38AAP9//z//fwAA/3//P/9/AAD/f/8//38AAP9//z//fwAA/3//P/9/AAD/f/8/")
+}]
+
+[resource]
+script = ExtResource("2_k7gfc")
+fragment_count = 12
+interior_material = ExtResource("1_lncry")
+effect_material = 4
+cut_resistance = 5.0
+restorable = true
+mesh = SubResource("ArrayMesh_gkqsd")

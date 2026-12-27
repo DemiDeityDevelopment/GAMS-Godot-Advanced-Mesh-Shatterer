@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://enjb4yx6c4xp"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_ropq8"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_cjmuy"]
+
+[sub_resource type="StandardMaterial3D" id="wood_mat"]
+albedo_color = Color(0.55, 0.36, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="table_top_mesh"]
+material = SubResource("wood_mat")
+size = Vector3(1.6, 0.08, 0.9)
+
+[resource]
+script = ExtResource("2_cjmuy")
+fragment_count = 10
+fracture_grain = Vector3(1, 1, 0.3)
+interior_material = ExtResource("1_ropq8")
+body_mode = 1
+total_mass = 20.0
+effect_material = 3
+cut_resistance = 3.0
+restorable = true
+return_to_home = true
+mesh = SubResource("table_top_mesh")

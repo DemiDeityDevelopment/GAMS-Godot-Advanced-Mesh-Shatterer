@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://cn5vimth8b0m6"]
+
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_l3inb"]
+
+[sub_resource type="StandardMaterial3D" id="laser_mat"]
+albedo_color = Color(0.2, 0.22, 0.3, 1)
+metallic = 0.6
+roughness = 0.3
+
+[sub_resource type="BoxMesh" id="laser_mesh"]
+material = SubResource("laser_mat")
+size = Vector3(0.4, 1.6, 0.4)
+
+[resource]
+script = ExtResource("1_l3inb")
+fragment_count = 10
+interior_material = SubResource("laser_mat")
+effect_material = 4
+cut_marks = true
+cut_mark_color = Color(0.05, 0.1, 0.15, 0.7)
+cut_mark_width = 0.03
+cut_glow_color = Color(0.2, 0.85, 1, 1)
+cut_glow_energy = 8.0
+cut_glow_time = 5.0
+cut_mark_lifetime = 9.0
+restorable = true
+auto_restore_delay = 10.0
+mesh = SubResource("laser_mesh")

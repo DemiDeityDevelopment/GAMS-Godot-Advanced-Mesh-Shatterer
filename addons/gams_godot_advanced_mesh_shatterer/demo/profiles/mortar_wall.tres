@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://drkae3g0octu0"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_mor"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_mor"]
+
+[sub_resource type="StandardMaterial3D" id="mortar_mat"]
+albedo_color = Color(0.62, 0.38, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="mortar_wall_mesh"]
+material = SubResource("mortar_mat")
+size = Vector3(4, 2, 0.3)
+
+[resource]
+script = ExtResource("2_mor")
+fracture_pattern = 5
+pattern_cells = Vector3i(8, 8, 1)
+interior_material = ExtResource("1_mor")
+break_radius = 0.3
+link_strength = 40.0
+piece_hit_points = 1.5
+impact_push = 0.25
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+mesh = SubResource("mortar_wall_mesh")

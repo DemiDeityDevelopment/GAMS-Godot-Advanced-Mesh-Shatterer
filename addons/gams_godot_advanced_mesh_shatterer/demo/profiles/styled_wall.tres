@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://fqu0wegwo3fv"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_sw"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_sw"]
+[ext_resource type="Script" uid="uid://ddffkw74ffkmt" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_break_style.gd" id="3_sw"]
+
+[sub_resource type="Resource" id="style_bricks"]
+script = ExtResource("3_sw")
+name = &"bricks"
+fracture_pattern = 5
+pattern_cells = Vector3i(8, 8, 1)
+break_radius = 0.0
+effect_material = 1
+
+[sub_resource type="Resource" id="style_random"]
+script = ExtResource("3_sw")
+name = &"random"
+fracture_pattern = 0
+fragment_count = 40
+uniformity = 0.4
+break_radius = 0.0
+effect_material = 1
+
+[sub_resource type="StandardMaterial3D" id="styled_wall_mat"]
+albedo_color = Color(0.66, 0.42, 0.33, 1)
+
+[sub_resource type="BoxMesh" id="styled_wall_mesh"]
+material = SubResource("styled_wall_mat")
+size = Vector3(4, 2, 0.3)
+
+[resource]
+script = ExtResource("2_sw")
+break_styles = Array[ExtResource("3_sw")]([SubResource("style_bricks"), SubResource("style_random")])
+fragment_count = 12
+uniformity = 0.7
+interior_material = ExtResource("1_sw")
+break_radius = 0.35
+partial_mode = 1
+impact_push = 0.25
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+mesh = SubResource("styled_wall_mesh")

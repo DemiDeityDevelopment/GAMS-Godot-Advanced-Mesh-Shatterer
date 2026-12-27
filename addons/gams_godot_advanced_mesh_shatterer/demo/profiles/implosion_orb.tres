@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://ps1aqwykwdy"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_khtsx"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_3km38"]
+
+[sub_resource type="StandardMaterial3D" id="orb_mat"]
+albedo_color = Color(0.1, 0.1, 0.12, 1)
+emission_enabled = true
+emission = Color(0.9, 0.2, 1, 1)
+emission_energy_multiplier = 0.6
+
+[sub_resource type="SphereMesh" id="orb_mesh"]
+material = SubResource("orb_mat")
+radius = 0.8
+height = 1.6
+
+[resource]
+script = ExtResource("2_3km38")
+fragment_count = 24
+interior_material = ExtResource("1_khtsx")
+explosion_origin = 1
+explosion_speed = -6.0
+implosion_time = 0.5
+implosion_rebound = 7.0
+impact_push = 0.0
+random_spin = 6.0
+effect_material = 2
+cut_resistance = 1.0
+restorable = true
+auto_restore_delay = 6.0
+mesh = SubResource("orb_mesh")

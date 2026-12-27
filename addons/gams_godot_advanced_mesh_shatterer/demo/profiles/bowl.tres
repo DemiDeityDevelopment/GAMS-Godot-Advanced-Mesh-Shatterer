@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://dl550gbheue4c"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_muejj"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_eufba"]
+[ext_resource type="Resource" uid="uid://o34hmjf3gyhh" path="res://addons/gams_godot_advanced_mesh_shatterer/materials/ceramic.tres" id="3_uul5b"]
+
+[sub_resource type="StandardMaterial3D" id="red_mat"]
+albedo_color = Color(0.8, 0.18, 0.15, 1)
+
+[resource]
+script = ExtResource("2_eufba")
+shatter_material = ExtResource("3_uul5b")
+fragment_count = 14
+interior_material = ExtResource("1_muejj")
+effect_material = 5
+cut_resistance = 3.0
+restorable = true
+material_override = SubResource("red_mat")

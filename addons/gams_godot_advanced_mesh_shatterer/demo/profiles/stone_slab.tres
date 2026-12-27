@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://k147se7gmto0"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_dmelx"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_v56ng"]
+
+[sub_resource type="StandardMaterial3D" id="stone_mat"]
+albedo_color = Color(0.6, 0.6, 0.62, 1)
+
+[sub_resource type="BoxMesh" id="slab_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(1.6, 1.6, 0.2)
+
+[resource]
+script = ExtResource("2_v56ng")
+fracture_pattern = 1
+radial_rings = 3
+radial_rays = 9
+crack_hold_time = 2.0
+interior_material = ExtResource("1_dmelx")
+density = 250.0
+hit_points = 2.0
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+auto_restore_delay = 9.0
+mesh = SubResource("slab_mesh")

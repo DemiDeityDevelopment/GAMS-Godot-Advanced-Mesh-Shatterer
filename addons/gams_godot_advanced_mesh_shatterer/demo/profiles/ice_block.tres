@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://dkfvmnw6502yi"]
+
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_ykqdg"]
+
+[sub_resource type="StandardMaterial3D" id="ice_mat"]
+transparency = 1
+albedo_color = Color(0.75, 0.92, 1, 0.75)
+roughness = 0.1
+
+[sub_resource type="BoxMesh" id="ice_mesh"]
+material = SubResource("ice_mat")
+
+[resource]
+script = ExtResource("1_ykqdg")
+fragment_count = 24
+uniformity = 0.2
+interior_material = SubResource("ice_mat")
+hit_points = 3.0
+blunt_multiplier = 3.0
+piercing_multiplier = 0.5
+effect_material = 2
+cut_resistance = 6.0
+restorable = true
+auto_restore_delay = 6.0
+mesh = SubResource("ice_mesh")

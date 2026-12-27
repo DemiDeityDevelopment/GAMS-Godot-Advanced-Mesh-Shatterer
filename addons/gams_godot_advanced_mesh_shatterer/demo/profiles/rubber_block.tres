@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://bihjenpflcunb"]
+
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_e34iy"]
+
+[sub_resource type="StandardMaterial3D" id="rubber_mat"]
+albedo_color = Color(0.85, 0.25, 0.3, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="rubber_mesh"]
+material = SubResource("rubber_mat")
+
+[resource]
+script = ExtResource("1_e34iy")
+fragment_count = 8
+uniformity = 0.7
+interior_material = SubResource("rubber_mat")
+explosion_speed = 1.0
+density = 110.0
+deformable = true
+dent_depth = 0.07
+dent_radius = 0.35
+max_dent_depth = 0.25
+tear_damage = 8.0
+dent_resolution = 0.1
+dent_springback = 0.85
+springback_time = 0.7
+dent_heal_rate = 2.0
+cut_resistance = 4.0
+restorable = true
+mesh = SubResource("rubber_mesh")

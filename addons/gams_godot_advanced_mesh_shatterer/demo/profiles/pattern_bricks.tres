@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://chgaj0taywdjd"]
+
+[ext_resource type="Material" uid="uid://pfdgcp852r4k" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_brk"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_brk"]
+
+[sub_resource type="StandardMaterial3D" id="brick2_mat"]
+albedo_color = Color(0.72, 0.4, 0.3, 1)
+
+[sub_resource type="BoxMesh" id="pattern_bricks_mesh"]
+material = SubResource("brick2_mat")
+size = Vector3(4, 2, 0.3)
+
+[resource]
+script = ExtResource("2_brk")
+fracture_pattern = 5
+pattern_cells = Vector3i(8, 8, 1)
+interior_material = ExtResource("1_brk")
+break_radius = 0.35
+impact_push = 0.25
+effect_material = 1
+cut_resistance = 6.0
+restorable = true
+restore_style = 1
+mesh = SubResource("pattern_bricks_mesh")

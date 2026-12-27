@@ -10,7 +10,7 @@
 
 !/addons/
 /addons/*
-!/addons/mesh_shatterer/
+!/addons/gams_godot_advanced_mesh_shatterer/
 
 !/native/
 !/tests/
@@ -22,4 +22,4 @@
 /.work/
 
 # Temporary copies Windows/Godot create while a DLL is in use
-/addons/mesh_shatterer/bin/~*
+/addons/gams_godot_advanced_mesh_shatterer/bin/~*

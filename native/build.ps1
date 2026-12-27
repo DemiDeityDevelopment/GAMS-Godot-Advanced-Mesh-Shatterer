@@ -1,4 +1,4 @@
-# Builds the native kernel into addons/mesh_shatterer/bin.
+# Builds the native kernel into addons/gams_godot_advanced_mesh_shatterer/bin.
 # Needs: git, CMake and a C++ compiler (Visual Studio Build Tools on Windows).
 param([ValidateSet("all", "template_debug", "template_release")] [string]$Target = "all")
 $ErrorActionPreference = "Stop"
@@ -10,7 +10,7 @@ if (-not (Test-Path "godot-cpp")) {
 # loaded DLL, so move old builds out of the way before linking.
 $old = Join-Path $PSScriptRoot "build/old"
 New-Item -ItemType Directory -Force $old | Out-Null
-Get-ChildItem "../addons/mesh_shatterer/bin" -Filter "*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
+Get-ChildItem "../addons/gams_godot_advanced_mesh_shatterer/bin" -Filter "*.dll" -ErrorAction SilentlyContinue | ForEach-Object {
     Move-Item $_.FullName (Join-Path $old ("{0}.{1}" -f $_.Name, (Get-Date -Format "yyyyMMddHHmmss"))) -Force
 }
 $targets = if ($Target -eq "all") { @("template_debug", "template_release") } else { @($Target) }

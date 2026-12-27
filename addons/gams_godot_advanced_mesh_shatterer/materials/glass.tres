@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="GAMSShatterMaterial" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_material.gd" id="1_looa1"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_it27m"]
+friction = 0.3
+bounce = 0.1
+
+[resource]
+script = ExtResource("1_looa1")
+effect_material = 2
+uniformity = 0.05
+density = 250.0
+fragment_physics_material = SubResource("PhysicsMaterial_it27m")
+cut_resistance = 1.0
+blunt_multiplier = 2.0
+bullet_holes = true
+bullet_hole_color = Color(0.92, 0.96, 1, 0.85)
+bullet_hole_size = 0.12

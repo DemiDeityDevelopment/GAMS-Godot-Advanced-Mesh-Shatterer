@@ -1,6 +1,6 @@
 # Builds the native kernel for Windows, Linux and macOS and runs the tests
 # with a headless Godot on Linux and Windows. The built libraries are
-# uploaded as artifacts (copy them into addons/mesh_shatterer/bin).
+# uploaded as artifacts (copy them into addons/gams_godot_advanced_mesh_shatterer/bin).
 name: build
 
 on:
@@ -39,8 +39,8 @@ jobs:
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: mesh_shatterer-${{ matrix.name }}
-          path: addons/mesh_shatterer/bin/*
+          name: gams_mesh_shatterer-${{ matrix.name }}
+          path: addons/gams_godot_advanced_mesh_shatterer/bin/*
 
   test:
     needs: native
@@ -59,8 +59,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: mesh_shatterer-${{ matrix.name }}
-          path: addons/mesh_shatterer/bin
+          name: gams_mesh_shatterer-${{ matrix.name }}
+          path: addons/gams_godot_advanced_mesh_shatterer/bin
       - name: Download Godot
         shell: bash
         run: |

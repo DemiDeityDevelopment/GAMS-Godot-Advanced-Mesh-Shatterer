@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://bg5otex46bnes"]
+
+[ext_resource type="Material" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_3.tres" id="1_ln6e4"]
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="2_n0oya"]
+
+[sub_resource type="BoxMesh" id="steel_mesh"]
+material = ExtResource("1_ln6e4")
+size = Vector3(1.6, 2, 0.12)
+
+[resource]
+script = ExtResource("2_n0oya")
+fragment_count = 6
+uniformity = 0.8
+interior_material = ExtResource("1_ln6e4")
+explosion_speed = 1.5
+random_spin = 2.0
+density = 780.0
+hit_points = 2.5
+blunt_multiplier = 0.25
+sharp_multiplier = 0.1
+piercing_multiplier = 0.5
+impact_multiplier = 0.2
+piercing_resistance = 3.0
+effect_material = 4
+cut_resistance = 9.0
+cut_marks = true
+cut_glow_energy = 6.0
+restorable = true
+mesh = SubResource("steel_mesh")

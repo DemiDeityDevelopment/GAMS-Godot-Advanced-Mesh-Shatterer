@@ -5,17 +5,17 @@ project(mesh_shatterer LANGUAGES CXX)
 
 add_subdirectory(godot-cpp)
 
-add_library(mesh_shatterer SHARED
+add_library(gams_mesh_shatterer SHARED
     src/register_types.cpp
     src/shatter_kernel.cpp
     src/shatter_kernel.h
 )
-target_link_libraries(mesh_shatterer PRIVATE godot-cpp)
+target_link_libraries(gams_mesh_shatterer PRIVATE godot-cpp)
 
 get_target_property(GODOTCPP_SUFFIX godot-cpp GODOTCPP_SUFFIX)
-set(OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../addons/mesh_shatterer/bin")
+set(OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../addons/gams_godot_advanced_mesh_shatterer/bin")
 
-set_target_properties(mesh_shatterer PROPERTIES
+set_target_properties(gams_mesh_shatterer PROPERTIES
     CXX_STANDARD 17
     CXX_EXTENSIONS OFF
     POSITION_INDEPENDENT_CODE ON
@@ -23,5 +23,5 @@ set_target_properties(mesh_shatterer PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "$<1:${OUTPUT_DIR}>"
     PDB_OUTPUT_DIRECTORY "$<1:${CMAKE_BINARY_DIR}/pdb>"
     PREFIX ""
-    OUTPUT_NAME "mesh_shatterer${GODOTCPP_SUFFIX}"
+    OUTPUT_NAME "gams_mesh_shatterer${GODOTCPP_SUFFIX}"
 )

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="GAMSShatterMaterial" format=3 uid="uid://d0hxw3n8pa3yp"]
+
+[ext_resource type="Script" uid="uid://dhsvmmyjf5y63" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_material.gd" id="1_83mcc"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_wqdko"]
+friction = 0.7
+bounce = 0.15
+
+[resource]
+script = ExtResource("1_83mcc")
+effect_material = 3
+fracture_grain = Vector3(1, 0.25, 1)
+uniformity = 0.6
+density = 60.0
+fragment_physics_material = SubResource("PhysicsMaterial_wqdko")
+hit_points = 2.0
+cut_resistance = 3.0
+bullet_holes = true
+bullet_hole_color = Color(0.08, 0.05, 0.03, 0.95)
+cut_marks = true
+cut_mark_color = Color(0.9, 0.75, 0.5, 0.9)

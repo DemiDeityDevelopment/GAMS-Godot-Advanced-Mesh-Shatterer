@@ -1,0 +1,1490 @@
+[gd_scene format=3 uid="uid://c2aifrhok538y"]
+
+[ext_resource type="Script" uid="uid://bovh2vsdc331b" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_scene.gd" id="1_17rg7"]
+[ext_resource type="PackedScene" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_player.tscn" id="2_qstwo"]
+[ext_resource type="Script" uid="uid://bju6oa76ijf3d" path="res://addons/gams_godot_advanced_mesh_shatterer/nodes/gams_shatterable_mesh_3d.gd" id="3_gbii5"]
+[ext_resource type="Resource" uid="uid://dseoxckcn7tin" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/pillar.tres" id="4_p3j88"]
+[ext_resource type="Resource" uid="uid://ceeqvrfedd6s4" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/sphere.tres" id="5_vwufv"]
+[ext_resource type="Resource" uid="uid://64p6h2b1iqov" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/cylinder.tres" id="6_qwqql"]
+[ext_resource type="Resource" uid="uid://dpnl8trhw1d4y" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/torus.tres" id="7_fr8ti"]
+[ext_resource type="Resource" uid="uid://4yagid1k2wj8" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/crate.tres" id="8_perd5"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/impact_wall.tres" id="9_vvn8u"]
+[ext_resource type="Resource" uid="uid://qyxt1jn370ar" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/chunk_wall.tres" id="10_ppinc"]
+[ext_resource type="Resource" uid="uid://cduuadmruvi24" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/restore_statue.tres" id="11_fl0qv"]
+[ext_resource type="Resource" uid="uid://ps1aqwykwdy" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/implosion_orb.tres" id="12_nsjhc"]
+[ext_resource type="Resource" uid="uid://knbjh7j6kl0m" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/demolition_tower.tres" id="13_epr6q"]
+[ext_resource type="Resource" uid="uid://cfuxtvxhpu1og" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/glass_pane.tres" id="14_tnw03"]
+[ext_resource type="Resource" uid="uid://bgyas8p5xoqgt" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/wood_post.tres" id="15_uoxgb"]
+[ext_resource type="Resource" uid="uid://bfyrj6xnir4bi" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/door_frame.tres" id="16_w8480"]
+[ext_resource type="Resource" uid="uid://d4m54uoml47m6" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/two_material_box.tres" id="17_v7cie"]
+[ext_resource type="Resource" uid="uid://l5rxwu6fa5lp" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/skewed_box.tres" id="18_ig56d"]
+[ext_resource type="Resource" uid="uid://tbge8e7k70nt" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/rock.tres" id="19_15xri"]
+[ext_resource type="Resource" uid="uid://bg5otex46bnes" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/steel_plate.tres" id="20_kcidy"]
+[ext_resource type="Resource" uid="uid://dkfvmnw6502yi" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/ice_block.tres" id="21_fk6ok"]
+[ext_resource type="Resource" uid="uid://bet148aqapna2" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/armored_glass.tres" id="22_fkkcs"]
+[ext_resource type="Resource" uid="uid://c2fovr8usdhow" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/cut_beam.tres" id="23_aynq8"]
+[ext_resource type="Resource" uid="uid://cn5vimth8b0m6" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/laser_bar.tres" id="24_44nab"]
+[ext_resource type="Resource" uid="uid://cnuosskx0xq0o" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/lod_tower.tres" id="25_2ohw6"]
+[ext_resource type="Resource" uid="uid://c2xyhpg64xe7l" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/metal_door.tres" id="26_0e4sp"]
+[ext_resource type="Script" uid="uid://dtymlh4t4hibl" path="res://addons/gams_godot_advanced_mesh_shatterer/nodes/gams_shatter_weak_point.gd" id="27_x8vfj"]
+[ext_resource type="Resource" uid="uid://bihjenpflcunb" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/rubber_block.tres" id="28_n1d1d"]
+[ext_resource type="Resource" uid="uid://d2stxjyrv53h" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/plank.tres" id="29_lhvwm"]
+[ext_resource type="Resource" uid="uid://c1qunl0os5s41" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/rebar_wall.tres" id="30_rtw73"]
+[ext_resource type="Resource" uid="uid://cvaicol7xhh64" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/weak_wall.tres" id="31_8wt8w"]
+[ext_resource type="Resource" uid="uid://byty1rj62pirq" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/mobius_thick.tres" id="32_u6c27"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/mobius_thin.tres" id="33_fn8ve"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/spider_window.tres" id="34_y1g58"]
+[ext_resource type="Resource" uid="uid://k147se7gmto0" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/stone_slab.tres" id="35_i6ask"]
+[ext_resource type="Resource" uid="uid://rgx5p4bmyvl6" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/wood_board.tres" id="36_1fnp8"]
+[ext_resource type="Resource" uid="uid://bpj6n2efygyma" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/metal_sign.tres" id="37_ip54t"]
+[ext_resource type="Resource" uid="uid://cy7jygxhimlv4" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/hinged_door.tres" id="38_toc7j"]
+[ext_resource type="Script" uid="uid://dbb2vq1vt6ps8" path="res://addons/gams_godot_advanced_mesh_shatterer/nodes/gams_shatter_hinge.gd" id="39_do612"]
+[ext_resource type="Resource" uid="uid://duv0loni45gyl" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/carve_block.tres" id="40_ygq43"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/inverse_window.tres" id="41_ptpxb"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/pipe.tres" id="42_kcfap"]
+[ext_resource type="Resource" uid="uid://dl550gbheue4c" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/bowl.tres" id="43_wn841"]
+[ext_resource type="Resource" uid="uid://82jbdvj0on6w" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/stairs.tres" id="44_5380b"]
+[ext_resource type="Resource" uid="uid://k2osrh1l1oll" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/arch.tres" id="45_4phip"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/gear.tres" id="46_urfox"]
+[ext_resource type="Resource" uid="uid://blmj5oostrobh" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/hollow_box.tres" id="47_ktt52"]
+[ext_resource type="Resource" uid="uid://enjb4yx6c4xp" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/table_top.tres" id="48_t0j5o"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/table_leg_0.tres" id="49_aiyh3"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/table_leg_1.tres" id="50_yfyp6"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/table_leg_2.tres" id="51_4o4ss"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/table_leg_3.tres" id="52_l1g06"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/bridge_plank_0.tres" id="53_frmqs"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/bridge_plank_1.tres" id="54_tpw80"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/bridge_plank_2.tres" id="55_f68ba"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/bridge_plank_3.tres" id="56_uc72k"]
+[ext_resource type="Script" uid="uid://x5pf0lmlvnex" path="res://addons/gams_godot_advanced_mesh_shatterer/nodes/gams_shatter_joint.gd" id="57_cxjs2"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/debris_wall.tres" id="58_wn8pr"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/crate_a.tres" id="59_3p6o6"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/crate_b.tres" id="60_jd62q"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/crate_c.tres" id="61_7cocw"]
+[ext_resource type="Resource" uid="uid://daj4ddgqth56m" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/drop_ball.tres" id="62_w0175"]
+[ext_resource type="Resource" uid="uid://vh7sx3chjrws" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/light_crate.tres" id="63_tin4c"]
+[ext_resource type="Resource" uid="uid://bs6bmichnpg8m" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/heavy_crate.tres" id="64_bcq2f"]
+[ext_resource type="Resource" uid="uid://wll1hldjjf7i" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/steel_block.tres" id="65_qvaad"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/block_0.tres" id="66_cxcv2"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/block_1.tres" id="67_dxxoe"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/block_2.tres" id="68_i6y5u"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/block_3.tres" id="69_lhpmd"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/block_4.tres" id="70_xcrau"]
+[ext_resource type="Script" uid="uid://k37xyxoymk0b" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_walker.gd" id="71_0jr73"]
+[ext_resource type="Material" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_3.tres" id="72_y3sww"]
+[ext_resource type="Resource" uid="uid://boep4ik3pftml" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/morph_cube.tres" id="73_morph"]
+[ext_resource type="Script" uid="uid://cmw7x7rh5b13t" path="res://addons/gams_godot_advanced_mesh_shatterer/nodes/gams_shatter_morph.gd" id="74_morph"]
+[ext_resource type="Resource" uid="uid://w4uty53r3o6q" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/pattern_sphere.tres" id="75_pat"]
+[ext_resource type="Resource" uid="uid://cab33gy3kfw8o" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/pattern_layers.tres" id="76_pat"]
+[ext_resource type="Resource" uid="uid://chgaj0taywdjd" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/pattern_bricks.tres" id="77_pat"]
+[ext_resource type="Resource" uid="uid://cvel8fi6lb260" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/anchor_shelf.tres" id="78_anc"]
+[ext_resource type="Resource" uid="uid://byd6ybw8f2812" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/anchor_hanging.tres" id="79_anc"]
+[ext_resource type="Resource" uid="uid://nqkg6wtgyrfc" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/styled_block.tres" id="80_sty"]
+[ext_resource type="Resource" uid="uid://drkae3g0octu0" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/mortar_wall.tres" id="81_mor"]
+[ext_resource type="Resource" uid="uid://fqu0wegwo3fv" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/styled_wall.tres" id="82_sw"]
+[ext_resource type="Script" uid="uid://drhk4t1kncafm" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_conveyor.gd" id="83_nsjhc"]
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/nodes/gams_shatterable.gd" id="84_comp"]
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_own_script.gd" id="85_own"]
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_blade_clash.gd" id="86_clash"]
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_punch.gd" id="87_punch"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="NavigationMesh" id="navmesh"]
+geometry_parsed_geometry_type = 1
+agent_height = 0.75
+agent_radius = 0.25
+
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.32, 0.34, 0.36, 1)
+uv1_scale = Vector3(20, 20, 20)
+
+[sub_resource type="PlaneMesh" id="floor_mesh"]
+material = SubResource("floor_mat")
+size = Vector2(60, 60)
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(60, 1, 60)
+
+[sub_resource type="StandardMaterial3D" id="morph_sphere_mat"]
+albedo_color = Color(0.3, 0.75, 0.95, 1)
+metallic = 0.2
+roughness = 0.35
+
+[sub_resource type="SphereMesh" id="morph_sphere"]
+material = SubResource("morph_sphere_mat")
+radius = 0.6
+height = 1.2
+
+[sub_resource type="StandardMaterial3D" id="stone_mat"]
+albedo_color = Color(0.6, 0.6, 0.62, 1)
+
+[sub_resource type="BoxMesh" id="anchor_wall_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(2, 3, 0.2)
+
+[sub_resource type="BoxShape3D" id="anchor_wall_shape"]
+size = Vector3(2, 3, 0.2)
+
+[sub_resource type="BoxMesh" id="anchor_ceiling_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(1, 0.2, 1)
+
+[sub_resource type="BoxShape3D" id="anchor_ceiling_shape"]
+size = Vector3(1, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="support_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(0.5, 1, 0.8)
+
+[sub_resource type="BoxShape3D" id="support_shape"]
+size = Vector3(0.5, 1, 0.8)
+
+[sub_resource type="BoxMesh" id="door_post_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(0.2, 2.3, 0.3)
+
+[sub_resource type="BoxShape3D" id="door_post_shape"]
+size = Vector3(0.2, 2.3, 0.3)
+
+[sub_resource type="BoxMesh" id="door_lintel_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(1.5, 0.2, 0.3)
+
+[sub_resource type="BoxShape3D" id="door_lintel_shape"]
+size = Vector3(1.5, 0.2, 0.3)
+
+[sub_resource type="BoxMesh" id="bridge_post_mesh"]
+material = SubResource("stone_mat")
+size = Vector3(0.3, 1.1, 1)
+
+[sub_resource type="BoxShape3D" id="bridge_post_shape"]
+size = Vector3(0.3, 1.1, 1)
+
+[sub_resource type="StandardMaterial3D" id="yard_mat"]
+albedo_color = Color(0.35, 0.42, 0.5, 1)
+
+[sub_resource type="BoxMesh" id="yard_side_mesh"]
+material = SubResource("yard_mat")
+size = Vector3(0.2, 2.5, 4.2)
+
+[sub_resource type="BoxShape3D" id="yard_side_shape"]
+size = Vector3(0.2, 2.5, 4.2)
+
+[sub_resource type="BoxMesh" id="yard_back_mesh"]
+material = SubResource("yard_mat")
+size = Vector3(5.4, 2.5, 0.2)
+
+[sub_resource type="BoxShape3D" id="yard_back_shape"]
+size = Vector3(5.4, 2.5, 0.2)
+
+[sub_resource type="CapsuleShape3D" id="walker_shape"]
+radius = 0.22
+height = 0.9
+
+[sub_resource type="StandardMaterial3D" id="walker_mat"]
+albedo_color = Color(0.2, 0.5, 1, 1)
+emission_enabled = true
+emission = Color(0.1, 0.3, 0.8, 1)
+
+[sub_resource type="CapsuleMesh" id="walker_mesh"]
+material = SubResource("walker_mat")
+radius = 0.22
+height = 0.9
+
+[sub_resource type="StandardMaterial3D" id="walker_b_mat"]
+albedo_color = Color(1, 0.55, 0.1, 1)
+emission_enabled = true
+emission = Color(0.8, 0.35, 0.05, 1)
+
+[sub_resource type="CapsuleMesh" id="walker_b_mesh"]
+material = SubResource("walker_b_mat")
+radius = 0.22
+height = 0.9
+
+[sub_resource type="BoxMesh" id="weight_mesh"]
+material = ExtResource("72_y3sww")
+size = Vector3(0.4, 0.4, 0.4)
+
+[sub_resource type="BoxShape3D" id="weight_shape"]
+size = Vector3(0.4, 0.4, 0.4)
+
+[sub_resource type="StandardMaterial3D" id="yellow_mat"]
+albedo_color = Color(0.95, 0.75, 0.2, 1)
+
+[sub_resource type="BoxMesh" id="light_box_mesh"]
+material = SubResource("yellow_mat")
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="BoxShape3D" id="light_box_shape"]
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="StyleBoxFlat" id="hud_panel"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0, 0, 0, 0.5)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="DemoScene" type="Node3D" unique_id=350448379]
+script = ExtResource("1_17rg7")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=840681401]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1172619915]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 10, 0)
+shadow_enabled = true
+
+[node name="DemoPlayer" parent="." unique_id=602095948 instance=ExtResource("2_qstwo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 9)
+
+[node name="Targets" type="NavigationRegion3D" parent="." unique_id=293128581]
+navigation_mesh = SubResource("navmesh")
+
+[node name="Floor" type="StaticBody3D" parent="Targets" unique_id=72063768]
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/Floor" unique_id=703791123]
+mesh = SubResource("floor_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/Floor" unique_id=1537430972]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("floor_shape")
+
+[node name="Pillar" type="MeshInstance3D" parent="Targets" unique_id=273423679]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.5, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("4_p3j88")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Stone pillar"
+metadata/demo_hint = "3 hits to break"
+
+[node name="Sphere" type="MeshInstance3D" parent="Targets" unique_id=208767197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.5, 0.75, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("5_vwufv")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Sphere (default settings)"
+
+[node name="MorphCube" type="MeshInstance3D" parent="Targets" unique_id=338089301]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.6, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("73_morph")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Morph: cube <-> sphere"
+metadata/demo_hint = "break it, then G: the pieces become the other shape"
+
+[node name="Morph" type="Node" parent="Targets/MorphCube" unique_id=1774234027]
+script = ExtResource("74_morph")
+shapes = Array[Mesh]([null, SubResource("morph_sphere")])
+
+[node name="PatternSphere" type="MeshInstance3D" parent="Targets" unique_id=788493599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0.75, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("75_pat")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Sphere into cubes (grid pattern)"
+
+[node name="PatternLayers" type="MeshInstance3D" parent="Targets" unique_id=44449371]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.5, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("76_pat")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Slate block (slanted layers)"
+
+[node name="PatternBricks" type="MeshInstance3D" parent="Targets" unique_id=1576133184]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 1, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("77_pat")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Wall of real bricks (brick pattern)"
+metadata/demo_hint = "shoot it: whole bricks fall out"
+
+[node name="MortarWall" type="MeshInstance3D" parent="Targets" unique_id=1654456852]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 1, -22.5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("81_mor")
+profile_overrides = PackedStringArray()
+strength_regions = Array[AABB]([AABB(0.6, -1.05, -0.2, 1.4, 1.1, 0.4)])
+strength_factors = PackedFloat32Array(0.6)
+metadata/demo_title = "Mortar wall (link strength, crumbly mortar on the right)"
+metadata/demo_hint = "shoot a hole low down: the bricks above sag in once the mortar can't carry them (H shows the load)"
+
+[node name="StyledWall" type="MeshInstance3D" parent="Targets" unique_id=1938026749]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 1, 9)
+script = ExtResource("3_gbii5")
+profile = ExtResource("82_sw")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Wall with break styles (default crumble / bricks / random)"
+metadata/demo_hint = "B: default crumbles holes, 'bricks' breaks what is left into bricks, 'random' into rubble"
+
+[node name="StyledBlock" type="MeshInstance3D" parent="Targets" unique_id=214162758]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0.8, 5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("80_sty")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Block with break styles (crumble / splinter / cubes)"
+metadata/demo_hint = "B switches the ammo style: each hit breaks it its own way, also one after another"
+
+[node name="ShelfWall" type="StaticBody3D" parent="Targets" unique_id=329658261]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1.5, -0.2)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/ShelfWall" unique_id=548657979]
+mesh = SubResource("anchor_wall_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/ShelfWall" unique_id=32120917]
+shape = SubResource("anchor_wall_shape")
+
+[node name="AnchorShelf" type="MeshInstance3D" parent="Targets" unique_id=597176625]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1.8, 0.2)
+script = ExtResource("3_gbii5")
+profile = ExtResource("78_anc")
+profile_overrides = PackedStringArray()
+anchor_regions = Array[AABB]([AABB(-0.8, -0.05, -0.3, 1.6, 0.1, 0.06)])
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Shelf on a wall (anchor region at the back)"
+metadata/demo_hint = "cut it: what still touches the wall stays, the rest falls"
+
+[node name="AnchorCeiling" type="StaticBody3D" parent="Targets" unique_id=1036717560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 3.2, 0)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/AnchorCeiling" unique_id=640970849]
+mesh = SubResource("anchor_ceiling_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/AnchorCeiling" unique_id=850771359]
+shape = SubResource("anchor_ceiling_shape")
+
+[node name="AnchorBar" type="MeshInstance3D" parent="Targets" unique_id=286118083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 2.3, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("79_anc")
+profile_overrides = PackedStringArray()
+anchor_regions = Array[AABB]([AABB(-0.125, 0.74, -0.125, 0.25, 0.06, 0.25)])
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Bar hanging from a ceiling (anchor at the top)"
+metadata/demo_hint = "cut it: the lower part falls, the upper part keeps hanging"
+
+[node name="Cylinder" type="MeshInstance3D" parent="Targets" unique_id=1009837910]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("6_qwqql")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Barrel"
+
+[node name="Torus" type="MeshInstance3D" parent="Targets" unique_id=2005405330]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 2.5, 1, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("7_fr8ti")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Torus (concave, rotated)"
+metadata/demo_hint = "cut it with the sword"
+
+[node name="Crate" type="MeshInstance3D" parent="Targets" unique_id=840489723]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.5, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("8_perd5")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Crate"
+
+[node name="ImpactWall" type="MeshInstance3D" parent="Targets" unique_id=1847376207]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("9_vvn8u")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Grey wall A (navmesh ignores rubble)"
+metadata/demo_hint = "shoot a hole at the floor: walker A walks through the rubble"
+
+[node name="ChunkWall" type="MeshInstance3D" parent="Targets" unique_id=1109015347]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 1.25, -5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("10_ppinc")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Brick wall (instant chunks)"
+metadata/demo_hint = "H shows which bricks hold which"
+
+[node name="RestoreStatue" type="MeshInstance3D" parent="Targets" unique_id=1805835383]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.3, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("11_fl0qv")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Statue"
+metadata/demo_hint = "G rewinds it"
+
+[node name="ImplosionOrb" type="MeshInstance3D" parent="Targets" unique_id=926525286]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.8, 3.5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("12_nsjhc")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Implosion orb"
+
+[node name="DemolitionTower" type="MeshInstance3D" parent="Targets" unique_id=1616745253]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 2.25, 1.5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("13_epr6q")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Demolition tower"
+
+[node name="GlassPane" type="MeshInstance3D" parent="Targets" unique_id=2041681016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1.05, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("14_tnw03")
+profile_overrides = PackedStringArray()
+preset = 2
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Glass pane (very thin)"
+
+[node name="WoodPost" type="MeshInstance3D" parent="Targets" unique_id=1780354251]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 1.5, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("15_uoxgb")
+profile_overrides = PackedStringArray()
+preset = 3
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Wooden post (splinters)"
+
+[node name="DoorFrame" type="MeshInstance3D" parent="Targets" unique_id=515501018]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("16_w8480")
+profile_overrides = PackedStringArray()
+preset = 4
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "door_frame"
+metadata/demo_title = "Door frame (support check)"
+metadata/demo_hint = "break a post: the lintel falls"
+
+[node name="TwoMaterialBox" type="MeshInstance3D" parent="Targets" unique_id=288140093]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0.55, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("17_v7cie")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "two_materials"
+metadata/demo_title = "Box with two materials"
+
+[node name="SkewedBox" type="MeshInstance3D" parent="Targets" unique_id=27138758]
+transform = Transform3D(0.866, 0.2907, 0.2349, 0, 1.5975, -0.171, -0.5, 0.5035, 0.4069, 9, 1.3, -12)
+script = ExtResource("3_gbii5")
+profile = ExtResource("18_ig56d")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Scaled + rotated box"
+
+[node name="Rock" type="MeshInstance3D" parent="Targets" unique_id=391584042]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.62, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("19_15xri")
+profile_overrides = PackedStringArray()
+preset = 1
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "rock"
+metadata/demo_title = "Rock (custom mesh)"
+
+[node name="SteelPlate" type="MeshInstance3D" parent="Targets" unique_id=722341564]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 1, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("20_kcidy")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Steel plate (damage types)"
+metadata/demo_hint = "normal bullets glance off, heavy ones (F) need 5 hits; 10 sword blows or a close grenade; sharpness 9 (R) cuts it red-hot"
+
+[node name="IceBlock" type="MeshInstance3D" parent="Targets" unique_id=180276930]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.5, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("21_fk6ok")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Ice block (weak against blunt)"
+metadata/demo_hint = "one sword blow shatters it (blade too dull), bullets need 6 hits"
+
+[node name="ArmoredGlass" type="MeshInstance3D" parent="Targets" unique_id=219341532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.9, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("22_fkkcs")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Bullet-proof glass"
+metadata/demo_hint = "10 bullets or one grenade (the sword cuts it)"
+
+[node name="CutBeam" type="MeshInstance3D" parent="Targets" unique_id=982934536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 1.2, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("23_aynq8")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Wooden beam (cut marks)"
+metadata/demo_hint = "cut it: a light mark of fresh wood along the cut"
+
+[node name="LaserBar" type="MeshInstance3D" parent="Targets" unique_id=967079893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.8, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("24_44nab")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Laser-cut bar (glowing cuts)"
+metadata/demo_hint = "cuts glow cyan for 5 s, the mark fades after 9 s"
+
+[node name="LodTower" type="MeshInstance3D" parent="Targets" unique_id=670621269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 1, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("25_2ohw6")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "LOD tower"
+metadata/demo_hint = "walk > 8 m away: pieces lose shadows, freeze, small ones vanish (HUD)"
+
+[node name="MetalDoor" type="MeshInstance3D" parent="Targets" unique_id=66798792]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1.1, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("26_0e4sp")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Metal door (dents)"
+metadata/demo_hint = "every hit dents it; 6 hits on one spot tear a piece out, 2 at the lock (weak point x3)"
+
+[node name="Lock" type="Marker3D" parent="Targets/MetalDoor" unique_id=124867363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.42, 0, 0.04)
+script = ExtResource("27_x8vfj")
+radius = 0.15
+
+[node name="RubberBlock" type="MeshInstance3D" parent="Targets" unique_id=573627839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0.5, 16)
+script = ExtResource("3_gbii5")
+profile = ExtResource("28_n1d1d")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Rubber block (springy dents)"
+metadata/demo_hint = "dents spring back and the damage heals: only fast fire (8 hits) tears it"
+
+[node name="PlankSupportL" type="StaticBody3D" parent="Targets" unique_id=1816284594]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.45, 0.5, 23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/PlankSupportL" unique_id=370709500]
+mesh = SubResource("support_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/PlankSupportL" unique_id=901657047]
+shape = SubResource("support_shape")
+
+[node name="PlankSupportR" type="StaticBody3D" parent="Targets" unique_id=1868997625]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.45, 0.5, 23)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/PlankSupportR" unique_id=1944400744]
+mesh = SubResource("support_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/PlankSupportR" unique_id=742778881]
+shape = SubResource("support_shape")
+
+[node name="Plank" type="MeshInstance3D" parent="Targets" unique_id=59538949]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 23)
+script = ExtResource("3_gbii5")
+profile = ExtResource("29_lhvwm")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Plank (carries 120 kg)"
+metadata/demo_hint = "you weigh 80 kg; T carries the 25 kg weights onto it; hits weaken it"
+
+[node name="RebarWall" type="MeshInstance3D" parent="Targets" unique_id=957221204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 1.25, 23)
+script = ExtResource("3_gbii5")
+profile = ExtResource("30_rtw73")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Reinforced concrete wall (rebar)"
+metadata/demo_hint = "pieces hang on the steel rods; more hits or a grenade cut the rods"
+
+[node name="WeakWall" type="MeshInstance3D" parent="Targets" unique_id=833400554]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 1.25, 23)
+script = ExtResource("3_gbii5")
+profile = ExtResource("31_8wt8w")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Wall with weak points"
+metadata/demo_hint = "4 hidden weak points (V shows them) break on the first hit, the rest needs 3"
+
+[node name="Weak0" type="Marker3D" parent="Targets/WeakWall" unique_id=1132851507]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.6, 0.125)
+script = ExtResource("27_x8vfj")
+radius = 0.3
+
+[node name="Weak1" type="Marker3D" parent="Targets/WeakWall" unique_id=835570376]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.8, 0.125)
+script = ExtResource("27_x8vfj")
+radius = 0.3
+
+[node name="Weak2" type="Marker3D" parent="Targets/WeakWall" unique_id=2102529254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, -0.5, 0.125)
+script = ExtResource("27_x8vfj")
+radius = 0.3
+
+[node name="Weak3" type="Marker3D" parent="Targets/WeakWall" unique_id=710591350]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1, -0.8, 0.125)
+script = ExtResource("27_x8vfj")
+radius = 0.3
+
+[node name="MobiusThick" type="MeshInstance3D" parent="Targets" unique_id=1759956229]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.32, 9)
+script = ExtResource("3_gbii5")
+profile = ExtResource("32_u6c27")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "mobius_thick"
+metadata/demo_title = "Moebius band (thick)"
+metadata/demo_hint = "a twisted solid ring: break it, cut it, carve it"
+
+[node name="MobiusThin" type="MeshInstance3D" parent="Targets" unique_id=124399154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.3, 9)
+script = ExtResource("3_gbii5")
+profile = ExtResource("33_fn8ve")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "mobius_thin"
+metadata/demo_title = "Moebius band (thin, one-sided surface)"
+metadata/demo_hint = "an open one-sided surface: pieces stay thin, cuts are not closed"
+
+[node name="SpiderWindow" type="MeshInstance3D" parent="Targets" unique_id=1558503838]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 1, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("34_y1g58")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Window (spider web)"
+metadata/demo_hint = "the shards stay in the frame and fall out one by one"
+
+[node name="StoneSlab" type="MeshInstance3D" parent="Targets" unique_id=2000303755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.8, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("35_i6ask")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Stone slab (spider web, not only glass)"
+metadata/demo_hint = "2 hits: a web of stone shards around the hit"
+
+[node name="WoodBoard" type="MeshInstance3D" parent="Targets" unique_id=59787038]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("36_1fnp8")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Wooden board (bullet holes)"
+metadata/demo_hint = "shoot it: dark holes, it breaks after 12 hits"
+
+[node name="MetalSign" type="MeshInstance3D" parent="Targets" unique_id=1558700375]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("37_ip54t")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Metal sign (bullet holes)"
+metadata/demo_hint = "small bright holes in the steel"
+
+[node name="DoorPostL" type="StaticBody3D" parent="Targets" unique_id=1505389589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.9, 1.15, -19)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/DoorPostL" unique_id=875152964]
+mesh = SubResource("door_post_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/DoorPostL" unique_id=2072122710]
+shape = SubResource("door_post_shape")
+
+[node name="DoorPostR" type="StaticBody3D" parent="Targets" unique_id=974500544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.1, 1.15, -19)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/DoorPostR" unique_id=112392601]
+mesh = SubResource("door_post_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/DoorPostR" unique_id=1268724971]
+shape = SubResource("door_post_shape")
+
+[node name="DoorLintel" type="StaticBody3D" parent="Targets" unique_id=1258030115]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 2.4, -19)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/DoorLintel" unique_id=1793755005]
+mesh = SubResource("door_lintel_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/DoorLintel" unique_id=1443409076]
+shape = SubResource("door_lintel_shape")
+
+[node name="HingedDoor" type="MeshInstance3D" parent="Targets" unique_id=1825826865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 1.02, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("38_toc7j")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Door on hinges"
+metadata/demo_hint = "push or shoot it open; shoot the 2 hinges (left edge) and it falls off; G puts it back"
+
+[node name="HingeTop" type="Marker3D" parent="Targets/HingedDoor" unique_id=1685870252]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, 0.7, 0)
+script = ExtResource("39_do612")
+attach_to = NodePath("../../DoorPostL")
+
+[node name="HingeBottom" type="Marker3D" parent="Targets/HingedDoor" unique_id=1069847163]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.47, -0.7, 0)
+script = ExtResource("39_do612")
+attach_to = NodePath("../../DoorPostL")
+
+[node name="CarveBlock" type="MeshInstance3D" parent="Targets" unique_id=852285849]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0.5, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("40_ygq43")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Carving block"
+metadata/demo_hint = "press C, then slash: notches (Z/X depth); cut a piece out; G rewinds the notches one by one"
+
+[node name="InverseWindow" type="MeshInstance3D" parent="Targets" unique_id=466714897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 1, -19)
+script = ExtResource("3_gbii5")
+profile = ExtResource("41_ptpxb")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Window (inverse spider web)"
+metadata/demo_hint = "big piece at the hit, small shards at the edges fall out first"
+
+[node name="Pipe" type="MeshInstance3D" parent="Targets" unique_id=123543083]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("42_kcfap")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "pipe"
+metadata/demo_title = "Pipe (thin wall, hollow)"
+metadata/demo_hint = "pieces have an inner and an outer side"
+
+[node name="Bowl" type="MeshInstance3D" parent="Targets" unique_id=839677188]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("43_wn841")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "bowl"
+metadata/demo_title = "Bowl"
+metadata/demo_hint = "curved and open on top: notch it from above"
+
+[node name="Stairs" type="MeshInstance3D" parent="Targets" unique_id=703116398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -26.5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("44_5380b")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "stairs"
+metadata/demo_title = "Stairs (local breaks, load 300 kg)"
+metadata/demo_hint = "shoot steps away: what loses its hold falls"
+
+[node name="Arch" type="MeshInstance3D" parent="Targets" unique_id=1983774175]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("45_4phip")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "arch"
+metadata/demo_title = "Arch (rests on two feet)"
+metadata/demo_hint = "break a foot or the keystone: the unsupported part falls"
+
+[node name="Gear" type="MeshInstance3D" parent="Targets" unique_id=62249551]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0.62, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("46_urfox")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "gear"
+metadata/demo_title = "Gear"
+metadata/demo_hint = "many small teeth: a hard test for cuts and notches"
+
+[node name="HollowBox" type="MeshInstance3D" parent="Targets" unique_id=705454290]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.5, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("47_ktt52")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_procedural = "hollow_box"
+metadata/demo_title = "Hollow box (empty inside)"
+metadata/demo_hint = "two shells: the pieces show the hollow inside"
+
+[node name="TableTop" type="MeshInstance3D" parent="Targets" unique_id=681262489]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.8, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("48_t0j5o")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Table (top rests on 4 legs)"
+metadata/demo_hint = "shoot both legs on one side away and the top tips over"
+
+[node name="TableLeg0" type="MeshInstance3D" parent="Targets" unique_id=1571516143]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.28, 0.38, -26.38)
+script = ExtResource("3_gbii5")
+profile = ExtResource("49_aiyh3")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="TableLeg1" type="MeshInstance3D" parent="Targets" unique_id=1056144551]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.72, 0.38, -26.38)
+script = ExtResource("3_gbii5")
+profile = ExtResource("50_yfyp6")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="TableLeg2" type="MeshInstance3D" parent="Targets" unique_id=957412000]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.28, 0.38, -25.62)
+script = ExtResource("3_gbii5")
+profile = ExtResource("51_4o4ss")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="TableLeg3" type="MeshInstance3D" parent="Targets" unique_id=924711210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.72, 0.38, -25.62)
+script = ExtResource("3_gbii5")
+profile = ExtResource("52_l1g06")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="BridgePostL" type="StaticBody3D" parent="Targets" unique_id=1220018600]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.9, 0.55, -26)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/BridgePostL" unique_id=1710626851]
+mesh = SubResource("bridge_post_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/BridgePostL" unique_id=1710369583]
+shape = SubResource("bridge_post_shape")
+
+[node name="BridgePostR" type="StaticBody3D" parent="Targets" unique_id=2130774668]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.55, -26)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/BridgePostR" unique_id=368667210]
+mesh = SubResource("bridge_post_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/BridgePostR" unique_id=1408306929]
+shape = SubResource("bridge_post_shape")
+
+[node name="BridgePlank0" type="MeshInstance3D" parent="Targets" unique_id=942113363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1.05, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("53_frmqs")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="BridgePlank1" type="MeshInstance3D" parent="Targets" unique_id=795679609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.85, 1.05, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("54_tpw80")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Bridge (planks held by joints)"
+metadata/demo_hint = "shoot a joint (blue dots, V) or put weight on it: torn joints let the planks fall"
+
+[node name="BridgePlank2" type="MeshInstance3D" parent="Targets" unique_id=712467580]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.05, 1.05, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("55_f68ba")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="BridgePlank3" type="MeshInstance3D" parent="Targets" unique_id=206350727]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25, 1.05, -26)
+script = ExtResource("3_gbii5")
+profile = ExtResource("56_uc72k")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="BridgeJoint0" type="Marker3D" parent="Targets" unique_id=1083408617]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.05, 1.05, -26)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../BridgePlank0")
+node_b = NodePath("../BridgePostL")
+
+[node name="BridgeJoint1" type="Marker3D" parent="Targets" unique_id=1569592421]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 1.05, -26)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../BridgePlank0")
+node_b = NodePath("../BridgePlank1")
+
+[node name="BridgeJoint2" type="Marker3D" parent="Targets" unique_id=519283863]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.45, 1.05, -26)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../BridgePlank1")
+node_b = NodePath("../BridgePlank2")
+
+[node name="BridgeJoint3" type="Marker3D" parent="Targets" unique_id=87562809]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.65, 1.05, -26)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../BridgePlank2")
+node_b = NodePath("../BridgePlank3")
+
+[node name="BridgeJoint4" type="Marker3D" parent="Targets" unique_id=2012692803]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.85, 1.05, -26)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../BridgePlank3")
+node_b = NodePath("../BridgePostR")
+
+[node name="Bridge2PostL" type="StaticBody3D" parent="Targets" unique_id=667143732]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.9, 0.55, -29)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/Bridge2PostL" unique_id=1572408601]
+mesh = SubResource("bridge_post_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/Bridge2PostL" unique_id=1052467822]
+shape = SubResource("bridge_post_shape")
+
+[node name="Bridge2PostR" type="StaticBody3D" parent="Targets" unique_id=1674955348]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 0.55, -29)
+
+[node name="Mesh" type="MeshInstance3D" parent="Targets/Bridge2PostR" unique_id=333686286]
+mesh = SubResource("bridge_post_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Targets/Bridge2PostR" unique_id=1797464328]
+shape = SubResource("bridge_post_shape")
+
+[node name="Bridge2Plank0" type="MeshInstance3D" parent="Targets" unique_id=920141638]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.65, 1.05, -29)
+script = ExtResource("3_gbii5")
+profile = ExtResource("53_frmqs")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="Bridge2Plank1" type="MeshInstance3D" parent="Targets" unique_id=654067655]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.85, 1.05, -29)
+script = ExtResource("3_gbii5")
+profile = ExtResource("54_tpw80")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Bridge B (joints on both edges)"
+metadata/demo_hint = "two joints per seam, at the edges: the planks don't twist when you step on one side"
+
+[node name="Bridge2Plank2" type="MeshInstance3D" parent="Targets" unique_id=2123052200]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.05, 1.05, -29)
+script = ExtResource("3_gbii5")
+profile = ExtResource("55_f68ba")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="Bridge2Plank3" type="MeshInstance3D" parent="Targets" unique_id=60886259]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.25, 1.05, -29)
+script = ExtResource("3_gbii5")
+profile = ExtResource("56_uc72k")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+
+[node name="Bridge2Joint0L" type="Marker3D" parent="Targets" unique_id=47242338]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.05, 1.05, -29.35)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank0")
+node_b = NodePath("../Bridge2PostL")
+
+[node name="Bridge2Joint0R" type="Marker3D" parent="Targets" unique_id=931763721]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.05, 1.05, -28.65)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank0")
+node_b = NodePath("../Bridge2PostL")
+
+[node name="Bridge2Joint1L" type="Marker3D" parent="Targets" unique_id=709635508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 1.05, -29.35)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank0")
+node_b = NodePath("../Bridge2Plank1")
+
+[node name="Bridge2Joint1R" type="Marker3D" parent="Targets" unique_id=1952472842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.25, 1.05, -28.65)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank0")
+node_b = NodePath("../Bridge2Plank1")
+
+[node name="Bridge2Joint2L" type="Marker3D" parent="Targets" unique_id=546643346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.45, 1.05, -29.35)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank1")
+node_b = NodePath("../Bridge2Plank2")
+
+[node name="Bridge2Joint2R" type="Marker3D" parent="Targets" unique_id=160261980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.45, 1.05, -28.65)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank1")
+node_b = NodePath("../Bridge2Plank2")
+
+[node name="Bridge2Joint3L" type="Marker3D" parent="Targets" unique_id=817145249]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.65, 1.05, -29.35)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank2")
+node_b = NodePath("../Bridge2Plank3")
+
+[node name="Bridge2Joint3R" type="Marker3D" parent="Targets" unique_id=2097808101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.65, 1.05, -28.65)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank2")
+node_b = NodePath("../Bridge2Plank3")
+
+[node name="Bridge2Joint4L" type="Marker3D" parent="Targets" unique_id=1525919654]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.85, 1.05, -29.35)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank3")
+node_b = NodePath("../Bridge2PostR")
+
+[node name="Bridge2Joint4R" type="Marker3D" parent="Targets" unique_id=1056876980]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.85, 1.05, -28.65)
+script = ExtResource("57_cxjs2")
+node_a = NodePath("../Bridge2Plank3")
+node_b = NodePath("../Bridge2PostR")
+
+[node name="Yard" type="StaticBody3D" parent="Targets" unique_id=66059591]
+
+[node name="LeftMesh" type="MeshInstance3D" parent="Targets/Yard" unique_id=214895699]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Left" type="CollisionShape3D" parent="Targets/Yard" unique_id=2111873528]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="RightMesh" type="MeshInstance3D" parent="Targets/Yard" unique_id=549173537]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Right" type="CollisionShape3D" parent="Targets/Yard" unique_id=1904923105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="BackMesh" type="MeshInstance3D" parent="Targets/Yard" unique_id=276835193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -9.3)
+mesh = SubResource("yard_back_mesh")
+
+[node name="Back" type="CollisionShape3D" parent="Targets/Yard" unique_id=210275307]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, -9.3)
+shape = SubResource("yard_back_shape")
+
+[node name="DebrisWall" type="MeshInstance3D" parent="Targets" unique_id=486696402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.25, -5)
+script = ExtResource("3_gbii5")
+profile = ExtResource("58_wn8pr")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Grey wall B (rubble blocks the navmesh)"
+metadata/demo_hint = "walker B has to get around the rubble"
+
+[node name="Yard2" type="StaticBody3D" parent="Targets" unique_id=404478230]
+
+[node name="LeftMesh" type="MeshInstance3D" parent="Targets/Yard2" unique_id=134122508]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Left" type="CollisionShape3D" parent="Targets/Yard2" unique_id=1404110049]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.6, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="RightMesh" type="MeshInstance3D" parent="Targets/Yard2" unique_id=1808955493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 1.25, -7.2)
+mesh = SubResource("yard_side_mesh")
+
+[node name="Right" type="CollisionShape3D" parent="Targets/Yard2" unique_id=1925383711]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.4, 1.25, -7.2)
+shape = SubResource("yard_side_shape")
+
+[node name="BackMesh" type="MeshInstance3D" parent="Targets/Yard2" unique_id=1597092870]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.25, -9.3)
+mesh = SubResource("yard_back_mesh")
+
+[node name="Back" type="CollisionShape3D" parent="Targets/Yard2" unique_id=194339770]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 1.25, -9.3)
+shape = SubResource("yard_back_shape")
+
+[node name="RigidTargets" type="Node3D" parent="." unique_id=1141445340]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 4)
+
+[node name="CrateA" type="MeshInstance3D" parent="RigidTargets" unique_id=2105071035]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0.4, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("59_3p6o6")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Rigid crate"
+metadata/demo_hint = "push or shoot it"
+
+[node name="CrateB" type="MeshInstance3D" parent="RigidTargets" unique_id=2026001523]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.4, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("60_jd62q")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Rigid crate"
+metadata/demo_hint = "push or shoot it"
+
+[node name="CrateC" type="MeshInstance3D" parent="RigidTargets" unique_id=638369469]
+transform = Transform3D(0.94, 0, 0.342, 0, 1, 0, -0.342, 0, 0.94, 0, 1.2, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("61_7cocw")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Rigid crate"
+metadata/demo_hint = "push or shoot it"
+
+[node name="DropBall" type="MeshInstance3D" parent="RigidTargets" unique_id=975089951]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 12, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("62_w0175")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Falling ball"
+metadata/demo_hint = "breaks when it lands; G puts it back up"
+
+[node name="LightCrate" type="MeshInstance3D" parent="RigidTargets" unique_id=207108363]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8, 0.25, 17)
+script = ExtResource("3_gbii5")
+profile = ExtResource("63_tin4c")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Light crate (20 kg)"
+metadata/demo_hint = "T lifts it; put it on the plank"
+
+[node name="HeavyCrate" type="MeshInstance3D" parent="RigidTargets" unique_id=866245755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 0.375, 17)
+script = ExtResource("3_gbii5")
+profile = ExtResource("64_bcq2f")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Heavy crate (100 kg)"
+metadata/demo_hint = "T lifts it; put it on the plank"
+
+[node name="SteelBlock" type="MeshInstance3D" parent="RigidTargets" unique_id=1319590628]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.3, 17)
+script = ExtResource("3_gbii5")
+profile = ExtResource("65_qvaad")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Steel block (400 kg)"
+metadata/demo_hint = "too heavy to lift (max 150 kg)"
+
+[node name="BlockTower" type="Node3D" parent="." unique_id=651867937]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 0, -5)
+
+[node name="Block0" type="MeshInstance3D" parent="BlockTower" unique_id=1876896230]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.3, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("66_cxcv2")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Block 1"
+
+[node name="Block1" type="MeshInstance3D" parent="BlockTower" unique_id=1037821478]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 0.92, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("67_dxxoe")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Block 2"
+
+[node name="Block2" type="MeshInstance3D" parent="BlockTower" unique_id=1995772787]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 1.54, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("68_i6y5u")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Block 3"
+
+[node name="Block3" type="MeshInstance3D" parent="BlockTower" unique_id=941564176]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.05, 2.16, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("69_lhpmd")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Block 4"
+
+[node name="Block4" type="MeshInstance3D" parent="BlockTower" unique_id=223048743]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 2.78, 0)
+script = ExtResource("3_gbii5")
+profile = ExtResource("70_xcrau")
+profile_overrides = PackedStringArray()
+strength_factors = PackedFloat32Array()
+metadata/demo_title = "Block 5"
+metadata/demo_hint = "tower: knock it over"
+
+[node name="WalkerHome" type="Marker3D" parent="." unique_id=427006660]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7.5)
+
+[node name="WalkerGoal" type="Marker3D" parent="." unique_id=480902593]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1.5)
+
+[node name="Walker" type="CharacterBody3D" parent="." unique_id=2129503805 node_paths=PackedStringArray("home", "goal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, -7.5)
+script = ExtResource("71_0jr73")
+home = NodePath("../WalkerHome")
+goal = NodePath("../WalkerGoal")
+
+[node name="Collision" type="CollisionShape3D" parent="Walker" unique_id=116297945]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("walker_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="Walker" unique_id=206415297]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("walker_mesh")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="Walker" unique_id=1288802924]
+path_desired_distance = 0.5
+target_desired_distance = 0.6
+height = 0.9
+radius = 0.22
+
+[node name="WalkerBHome" type="Marker3D" parent="." unique_id=574816343]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -7.5)
+
+[node name="WalkerBGoal" type="Marker3D" parent="." unique_id=1205049053]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0, -1.5)
+
+[node name="WalkerB" type="CharacterBody3D" parent="." unique_id=255340168 node_paths=PackedStringArray("home", "goal")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 0.1, -7.5)
+script = ExtResource("71_0jr73")
+home = NodePath("../WalkerBHome")
+goal = NodePath("../WalkerBGoal")
+
+[node name="Collision" type="CollisionShape3D" parent="WalkerB" unique_id=711440217]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("walker_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="WalkerB" unique_id=1213633125]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+mesh = SubResource("walker_b_mesh")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="WalkerB" unique_id=2121794685]
+path_desired_distance = 0.5
+target_desired_distance = 0.6
+height = 0.9
+radius = 0.22
+
+[node name="Weight0" type="RigidBody3D" parent="." unique_id=1677851927]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight0" unique_id=660406451]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight0" unique_id=67012547]
+shape = SubResource("weight_shape")
+
+[node name="Weight1" type="RigidBody3D" parent="." unique_id=1534097281]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight1" unique_id=504403375]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight1" unique_id=1223686317]
+shape = SubResource("weight_shape")
+
+[node name="Weight2" type="RigidBody3D" parent="." unique_id=896324494]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight2" unique_id=231640586]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight2" unique_id=1552722189]
+shape = SubResource("weight_shape")
+
+[node name="Weight3" type="RigidBody3D" parent="." unique_id=58392877]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 0.2, 21.2)
+mass = 25.0
+
+[node name="Mesh" type="MeshInstance3D" parent="Weight3" unique_id=1820004669]
+mesh = SubResource("weight_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Weight3" unique_id=1839950460]
+shape = SubResource("weight_shape")
+
+[node name="WeightsLabel" type="Label3D" parent="." unique_id=375594415]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 21.2)
+pixel_size = 0.0042
+billboard = 1
+text = "Weights, 25 kg each (T picks up, left click throws)"
+font_size = 36
+outline_size = 10
+
+[node name="ShockBox0" type="RigidBody3D" parent="." unique_id=286460006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, 0.15, -19)
+mass = 2.0
+
+[node name="Mesh" type="MeshInstance3D" parent="ShockBox0" unique_id=114880349]
+mesh = SubResource("light_box_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="ShockBox0" unique_id=1026321314]
+shape = SubResource("light_box_shape")
+
+[node name="ShockBox1" type="RigidBody3D" parent="." unique_id=1772719308]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 0.15, -19)
+mass = 2.0
+
+[node name="Mesh" type="MeshInstance3D" parent="ShockBox1" unique_id=1727586337]
+mesh = SubResource("light_box_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="ShockBox1" unique_id=321764774]
+shape = SubResource("light_box_shape")
+
+[node name="ShockBox2" type="RigidBody3D" parent="." unique_id=170089033]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.2, 0.15, -19)
+mass = 10.0
+
+[node name="Mesh" type="MeshInstance3D" parent="ShockBox2" unique_id=1371218717]
+mesh = SubResource("light_box_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="ShockBox2" unique_id=978586046]
+shape = SubResource("light_box_shape")
+
+[node name="ShockBox3" type="RigidBody3D" parent="." unique_id=19565009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 0.15, -19)
+mass = 10.0
+
+[node name="Mesh" type="MeshInstance3D" parent="ShockBox3" unique_id=1498634430]
+mesh = SubResource("light_box_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="ShockBox3" unique_id=2136546738]
+shape = SubResource("light_box_shape")
+
+[node name="ShockLabel" type="Label3D" parent="." unique_id=1081981234]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.9, -19)
+pixel_size = 0.0042
+billboard = 1
+text = "Blast wave test: boxes of 2 and 10 kg.
+Throw a grenade nearby: they fly, nothing breaks out of range."
+font_size = 36
+outline_size = 10
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=1780478465]
+
+[node name="HelpPanel" type="PanelContainer" parent="HUD" unique_id=809507496]
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 300.0
+theme_override_styles/panel = SubResource("hud_panel")
+
+[node name="Help" type="VBoxContainer" parent="HUD/HelpPanel" unique_id=382249810]
+layout_mode = 2
+
+[node name="StatusPanel" type="PanelContainer" parent="HUD" unique_id=545793076]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -72.0
+offset_right = 300.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("hud_panel")
+
+[node name="Lines" type="VBoxContainer" parent="HUD/StatusPanel" unique_id=1266239698]
+layout_mode = 2
+
+[node name="SwordInfo" type="Label" parent="HUD/StatusPanel/Lines" unique_id=1863595869]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Sword"
+
+[node name="Stats" type="Label" parent="HUD/StatusPanel/Lines" unique_id=1992054010]
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "Fragments"
+
+[node name="CarryInfo" type="Label" parent="HUD" unique_id=1730258748]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -130.0
+offset_right = 300.0
+offset_bottom = -100.0
+horizontal_alignment = 1
+
+[node name="Crosshair" type="Label" parent="HUD" unique_id=1503210084]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.0
+offset_top = -14.0
+offset_right = 8.0
+offset_bottom = 14.0
+text = "+"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ConveyorBlade" type="Node3D" parent="." unique_id=1397198878]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 16)
+script = ExtResource("83_nsjhc")
+
+[node name="ConveyorHammer" type="Node3D" parent="." unique_id=167060492]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 22)
+script = ExtResource("83_nsjhc")
+tool = 1
+
+[node name="ConveyorNotch" type="Node3D" parent="." unique_id=1454266329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0, 28)
+script = ExtResource("83_nsjhc")
+tool = 2
+
+[node name="ConveyorGang" type="Node3D" parent="." unique_id=2061127167]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24, 0, 10)
+script = ExtResource("83_nsjhc")
+tool = 3
+
+[node name="ConveyorFactory" type="Node3D" parent="." unique_id=1665091191]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 0, 25)
+script = ExtResource("83_nsjhc")
+tool = 4
+belt_length = 16.0
+spawn_interval = 4.0
+
+[node name="ConveyorKnives" type="Node3D" parent="." unique_id=1539083147]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -15)
+script = ExtResource("83_nsjhc")
+tool = 5
+spawn_interval = 2.5
+
+[node name="OwnScriptCrate" type="MeshInstance3D" parent="Targets"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0.45, -25)
+script = ExtResource("85_own")
+
+[node name="GAMSShatterable" type="MeshInstance3D" parent="Targets/OwnScriptCrate"]
+script = ExtResource("84_comp")
+profile = ExtResource("8_perd5")
+profile_overrides = PackedStringArray("mesh", "restorable")
+restorable = true
+metadata/demo_title = "Your own mesh + GAMSShatterable"
+metadata/demo_hint = "the mesh keeps its own script (label, colour); GAMSShatterable is only a child"
+
+[node name="BladeClash" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, -20)
+script = ExtResource("86_clash")
+
+[node name="SharpFaces" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.5, 0, -9)
+script = ExtResource("87_punch")

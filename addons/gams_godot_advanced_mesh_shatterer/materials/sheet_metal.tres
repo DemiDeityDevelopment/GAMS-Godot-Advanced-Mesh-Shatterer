@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GAMSShatterMaterial" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_material.gd" id="1_10wsu"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_qmluc"]
+friction = 0.5
+bounce = 0.1
+
+[resource]
+script = ExtResource("1_10wsu")
+effect_material = 4
+density = 780.0
+fragment_physics_material = SubResource("PhysicsMaterial_qmluc")
+cut_resistance = 8.0
+deformable = true

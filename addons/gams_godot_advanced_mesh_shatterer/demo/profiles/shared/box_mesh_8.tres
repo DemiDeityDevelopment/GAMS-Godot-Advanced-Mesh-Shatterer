@@ -1,0 +1,8 @@
+[gd_resource type="BoxMesh" format=3 uid="uid://bpe6ysmafet5o"]
+
+[sub_resource type="StandardMaterial3D" id="wood_mat"]
+albedo_color = Color(0.55, 0.36, 0.2, 1)
+
+[resource]
+material = SubResource("wood_mat")
+size = Vector3(0.8, 0.8, 0.8)

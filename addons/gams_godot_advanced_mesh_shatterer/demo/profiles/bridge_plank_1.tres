@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Material" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/standard_material_3d_0.tres" id="1_cahhm"]
+[ext_resource type="BoxMesh" path="res://addons/gams_godot_advanced_mesh_shatterer/demo/profiles/shared/box_mesh_7.tres" id="2_t8e4g"]
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="3_sbtss"]
+[ext_resource type="Resource" path="res://addons/gams_godot_advanced_mesh_shatterer/materials/wood.tres" id="4_n2u6n"]
+
+[resource]
+script = ExtResource("3_sbtss")
+shatter_material = ExtResource("4_n2u6n")
+fragment_count = 8
+interior_material = ExtResource("1_cahhm")
+body_mode = 1
+total_mass = 15.0
+restorable = true
+return_to_home = true
+mesh = ExtResource("2_t8e4g")

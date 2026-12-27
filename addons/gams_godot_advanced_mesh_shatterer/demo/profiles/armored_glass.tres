@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3 uid="uid://bet148aqapna2"]
+
+[ext_resource type="Script" uid="uid://ca721rxcy8s1q" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_3olom"]
+
+[sub_resource type="StandardMaterial3D" id="armored_glass_mat"]
+transparency = 1
+albedo_color = Color(0.55, 0.75, 0.6, 0.45)
+metallic = 0.3
+roughness = 0.05
+
+[sub_resource type="BoxMesh" id="armored_glass_mesh"]
+material = SubResource("armored_glass_mat")
+size = Vector3(1.6, 1.8, 0.1)
+
+[resource]
+script = ExtResource("1_3olom")
+fragment_count = 30
+uniformity = 0.1
+interior_material = SubResource("armored_glass_mat")
+explosion_speed = 2.0
+hit_points = 2.0
+piercing_multiplier = 0.2
+effect_material = 2
+small_fragment_volume = 0.001
+cut_resistance = 3.0
+restorable = true
+auto_restore_delay = 6.0
+mesh = SubResource("armored_glass_mesh")
