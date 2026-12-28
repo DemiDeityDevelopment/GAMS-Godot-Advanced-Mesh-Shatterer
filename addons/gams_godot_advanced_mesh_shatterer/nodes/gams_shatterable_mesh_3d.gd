@@ -63,6 +63,30 @@ enum RestoreStyle {
 	RESTORE_REWIND,
 }
 
+## What a piece flying home does when a wall (anything static) is in its
+## way, see [member restore_blocked].
+enum RestoreBlocked {
+	## Flies straight through.
+	BLOCKED_PASS_THROUGH,
+	## Stops at the wall and comes home once the way is free (e.g. the wall
+	## was destroyed); after [member restore_wait_limit] seconds it passes
+	## through after all (0 = waits for ever). The repair waits for it.
+	BLOCKED_WAIT,
+	## Flies over the wall in an arc.
+	BLOCKED_GO_AROUND,
+}
+
+## What parts cut off do right after the cut, see [member cut_parts_rest].
+enum CutRest {
+	## The tool decides (the rest_parts argument of [method slice] and
+	## [method strike], e.g. a switch on the sword).
+	CUT_REST_TOOL,
+	## Cut parts always stay where they are until something disturbs them.
+	CUT_REST_ALWAYS,
+	## Cut parts always fall right away (also if the tool wants them to rest).
+	CUT_REST_NEVER,
+}
+
 enum PartialMode {
 	## The mesh is pre-split into [member fragment_count] chunks; a hit
 	## releases the chunks within [member break_radius]. Instant, no work at
@@ -172,6 +196,14 @@ enum Preset {
 @export var shatter_material: GAMSShatterMaterial
 @export_tool_button("Apply Material Now", "Load") var _apply_material_button := _apply_material_in_editor
 
+## Off: the inspector hides rarely needed fine-tuning settings (see
+## [constant ADVANCED_SETTINGS]) while they have their default value. Only
+## the inspector changes; every setting still works from code and profiles.
+@export var show_all_settings := false:
+	set(value):
+		show_all_settings = value
+		notify_property_list_changed()
+
 @export_group("Fracture")
 ## Off: [method shatter] is ignored (the mesh can still be cut with
 ## [method slice] if sliceable). Used for fragments that may not break again.
@@ -218,6 +250,14 @@ enum Preset {
 ## Spider web: the shards first stay in place and fall out one after another
 ## within this many seconds (the ones at the impact first). 0 = all at once.
 @export var crack_hold_time := 0.0
+## With [member crack_hold_time]: the pieces still in place feel gravity
+## too. Parts that no longer hang together with a piece resting on something
+## solid (a pillar, the ground) fall at once, e.g. a bridge middle once both
+## ends are gone or cut off. false: what is left stands as if glued in place.
+@export var crumble_gravity := false
+## With [member crumble_gravity]: how far (metres) what is left may stick out
+## past its last support before it breaks off.
+@export_range(0.0, 10.0, 0.05, "or_greater") var crumble_overhang := 1.5
 ## Material for the inner (broken) faces, e.g. a StandardMaterial3D with an
 ## albedo texture. Falls back to the first surface's material.
 @export var interior_material: Material
@@ -353,6 +393,16 @@ enum Preset {
 @export var impact_push_radius := 1.0
 ## Random spin added to each fragment, in radians per second.
 @export var random_spin := 3.0
+## Cuts: speed given to parts cut off, at right angles to the cut, in units
+## per second. Positive pushes them away from the cut (the parts spring
+## apart), negative pulls them towards it (they fall back against the rest).
+## Adds to the push of the blade (the push_velocity of [method slice]).
+@export_range(-20.0, 20.0, 0.1, "or_greater", "or_less") var cut_push := 0.0
+## Cuts: whether parts cut off stay in place (start at rest, so a clean cut
+## can't be seen until something knocks the part, a shot hits it or what it
+## stands on breaks away) or fall right away. A push (the blade's or
+## [member cut_push]) always moves them. See [enum CutRest].
+@export var cut_parts_rest := CutRest.CUT_REST_TOOL
 
 @export_group("Fragments")
 ## Mass = volume * density (kg per cubic unit). Also used for the intact rigid body.
@@ -548,7 +598,30 @@ enum Preset {
 ## with their [code]ms_mass[/code] meta. Damage lowers the limit (with
 ## [member hit_points] > 1: by the share of hit points lost). Too much
 ## weight breaks the mesh. 0 = no limit.
-@export var max_load := 0.0
+@export var max_load := 0.0:
+	set(value):
+		max_load = value
+		update_configuration_warnings()
+## Where the weight lies counts (like a real plank): [member max_load] is
+## what it carries in the middle between its supports; nearer a support it
+## carries more (right above one, almost anything), on an overhanging end
+## (a diving board) less. Several weights add up by where they lie. The
+## supports are found under the mesh by itself; resting on something along
+## its whole length, it never breaks from weight. It breaks where it bends
+## most. false: only the total weight counts.
+@export var load_leverage := false:
+	set(value):
+		load_leverage = value
+		update_configuration_warnings()
+## With [member load_leverage]: an overloaded mesh lying on more than two
+## supports breaks only up to the supports around the spot that gave way.
+## It is cut above those supports; only the overloaded part shatters, the
+## rest stays whole on its supports and keeps carrying. An overhanging end
+## on a mesh with other supports breaks off at its support.
+@export var break_to_support := false:
+	set(value):
+		break_to_support = value
+		update_configuration_warnings()
 ## How high above the mesh stacked bodies still count.
 @export var load_height := 3.0
 ## Seconds between load checks.
@@ -631,14 +704,42 @@ enum Preset {
 @export_group("Restore")
 ## Keep track of all pieces (also pieces of pieces) so [method restore] can
 ## fly them back and rebuild the mesh. The node is hidden, not freed, when it breaks.
-@export var restorable := false
+@export var restorable := false:
+	set(value):
+		restorable = value
+		update_configuration_warnings()
 ## How the pieces get back, see [enum RestoreStyle].
-@export var restore_style := RestoreStyle.RESTORE_FLY_BACK
+@export var restore_style := RestoreStyle.RESTORE_FLY_BACK:
+	set(value):
+		restore_style = value
+		update_configuration_warnings()
 ## Seconds the pieces take to fly back ([constant RESTORE_FLY_BACK]).
 @export var restore_duration := 1.5
+## The pieces stay solid on their way home: they push loose objects and
+## the player aside and can't be walked through. Walls and other static
+## things don't stop them (they pass through). false: they fly home without
+## collision.
+@export var restore_keeps_collision := false:
+	set(value):
+		restore_keeps_collision = value
+		update_configuration_warnings()
+## What a piece does when a wall is between it and its home
+## ([constant RESTORE_FLY_BACK]), see [enum RestoreBlocked].
+@export var restore_blocked := RestoreBlocked.BLOCKED_PASS_THROUGH:
+	set(value):
+		restore_blocked = value
+		update_configuration_warnings()
+## [constant BLOCKED_WAIT]: seconds a piece waits at a wall before it passes
+## through. 0 = it waits until the way is free. [constant BLOCKED_GO_AROUND]:
+## seconds a piece tries to climb past a wall (or to come down onto its
+## home) before it passes through (0 = until 30 m up, or 10 s above its home).
+@export_range(0.0, 60.0, 0.5, "or_greater") var restore_wait_limit := 5.0
 ## Repairs itself this many seconds after the last damage (crack, break or
 ## cut). 0 = only when [method restore] is called.
-@export var auto_restore_delay := 0.0
+@export var auto_restore_delay := 0.0:
+	set(value):
+		auto_restore_delay = value
+		update_configuration_warnings()
 ## [constant RESTORE_REWIND]: how many seconds of motion are recorded at most.
 @export var rewind_max_time := 8.0
 ## [constant RESTORE_REWIND]: playback speed (1 = the same speed as the
@@ -718,6 +819,14 @@ enum Preset {
 	set(value):
 		debug_support_view = value
 		_update_debug_view()
+## Runtime: this mesh may show the outlines of the pieces it breaks into
+## (turned on for all such meshes with [method set_outline_view], the demo's
+## O key). Green = still in place, red = fallen out, turning from green to red
+## = about to fall out ([member crack_hold_time]).
+@export var debug_fracture_outlines := false:
+	set(value):
+		debug_fracture_outlines = value
+		_update_outline_view()
 
 @export_tool_button("Bake Fracture", "Edit") var _bake_button := bake
 @export_tool_button("Preview Break", "Play") var _preview_break_button := preview_break
@@ -845,6 +954,8 @@ func _ready() -> void:
 	if shatter_material != null:
 		shatter_material.apply_to(self)
 	add_to_group(ALL_GROUP)
+	if outline_view_on and debug_fracture_outlines:
+		_update_outline_view.call_deferred()
 	if restorable or return_to_home:
 		add_to_group(RESTORE_GROUP)
 	if load_state_on_ready and state_resource != null and not state_resource.is_empty():
@@ -927,7 +1038,7 @@ func _uses_prefracture() -> bool:
 
 
 func _start_precompute() -> void:
-	if not shatterable or mesh == null or not _uses_prefracture() or _has_valid_data():
+	if not shatterable or mesh == null or not (_uses_prefracture() or _breaks_whole_when_hit()) or _has_valid_data():
 		return
 	if share_fracture:
 		_share_key = "%d|%d|%d|%.4f|%.4f|%.4f|%s|%d|%s|%.4f|%.4f|%s" % [mesh.get_instance_id(), fragment_count,
@@ -985,6 +1096,7 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_drop_task()
 		_drop_cut()
+		_drop_refracture()
 
 
 func _exit_tree() -> void:
@@ -1013,6 +1125,10 @@ func _physics_process(delta: float) -> void:
 		prepare_pieces()
 	if _cut_task >= 0 and WorkerThreadPool.is_task_completed(_cut_task):
 		_settle_cut()
+	if _refrac_task >= 0 and _refrac_for != _base_geom and WorkerThreadPool.is_task_completed(_refrac_task):
+		_drop_refracture() # for a shape that changed again meanwhile
+	if _refrac_task < 0 and _refrac_for != _base_geom and _wants_refracture():
+		_start_refracture()
 	if _partial_task >= 0 and WorkerThreadPool.is_task_completed(_partial_task):
 		_finish_partial()
 	if _shown_repair_task >= 0 and WorkerThreadPool.is_task_completed(_shown_repair_task):
@@ -1298,6 +1414,9 @@ func _shatter_core(impact_point: Variant, impact_velocity: Vector3) -> Array[Rig
 		return bodies
 	_remember_original()
 	bodies = _spawn_fragments(data, impact_global, impact_velocity, crack_hold_time <= 0.0)
+	_release_at.clear()
+	_release_turn.clear()
+	_held.clear()
 	if crack_hold_time > 0.0:
 		_hold_and_release(bodies, impact_global, impact_velocity)
 	_finish_shattered()
@@ -1312,6 +1431,17 @@ func _finish_shattered() -> void:
 	_stop_home_tween() # broken on the way home: stays where it broke
 	if restorable and _restore_root == null:
 		_set_intact_enabled(false)
+		return
+	if not _held.is_empty() and (free_after_shatter or (_rigid_body != null and _owns_rigid_body)):
+		# Pieces still fall out one by one (their timers run on this node):
+		# hide now, free once they are all out.
+		_set_intact_enabled(false)
+		if _static_body != null:
+			_static_body.collision_layer = 0
+		if _rigid_body != null:
+			_rigid_body.freeze = true
+		var doomed: Node = _rigid_body if _rigid_body != null and (free_after_shatter or _owns_rigid_body) else self
+		get_tree().create_timer(crack_hold_time + 1.0).timeout.connect(doomed.queue_free)
 		return
 	if _static_body != null:
 		_static_body.queue_free()
@@ -2327,8 +2457,9 @@ func _apply_remaining(remaining: GAMSShatterGeometry) -> void:
 ## [param push_velocity] is added to the pieces that come loose (e.g. the
 ## blade's swing direction), so a cut-off top slides off instead of resting.
 ## Returns the new rigid bodies.
-func slice(plane: Plane, push_velocity := Vector3.ZERO) -> Array[RigidBody3D]:
+func slice(plane: Plane, push_velocity := Vector3.ZERO, rest_parts := false) -> Array[RigidBody3D]:
 	var bodies: Array[RigidBody3D] = []
+	var rest := cut_parts_rest == CutRest.CUT_REST_ALWAYS or (cut_parts_rest == CutRest.CUT_REST_TOOL and rest_parts)
 	_settle_cut()
 	if not sliceable or _is_shattered or _busy_restoring() or _source_mesh() == null or not is_inside_tree():
 		return bodies
@@ -2341,7 +2472,7 @@ func slice(plane: Plane, push_velocity := Vector3.ZERO) -> Array[RigidBody3D]:
 		if data != null and data.get_fragment_count() > 0:
 			_activate_chunks(data)
 	if _chunk_data != null:
-		return _slice_chunks(local_plane, plane, push_velocity)
+		return _slice_chunks(local_plane, plane, push_velocity, rest)
 	if _partial_task >= 0:
 		_finish_partial() # apply a pending precise break first
 		if _is_shattered:
@@ -2395,7 +2526,7 @@ func slice(plane: Plane, push_velocity := Vector3.ZERO) -> Array[RigidBody3D]:
 		if stay != null and not fall.is_empty():
 			stay.weld()
 		return {"stay": stay, "fall": GAMSFractureData.prepare_cells(fall, rp) if not fall.is_empty() else {}}
-	var finish := _finish_slice.bind(local_plane, plane, push_velocity, mark_box)
+	var finish := _finish_slice.bind(local_plane, plane, push_velocity, mark_box, rest)
 	if bg:
 		_start_cut(work, finish)
 		return bodies
@@ -2404,7 +2535,7 @@ func slice(plane: Plane, push_velocity := Vector3.ZERO) -> Array[RigidBody3D]:
 
 ## Main-thread part of a cut: the new mesh and the loose halves.
 func _finish_slice(res: Dictionary, local_plane: Plane, plane: Plane, push_velocity: Vector3,
-		mark_box: AABB) -> Array[RigidBody3D]:
+		mark_box: AABB, rest := false) -> Array[RigidBody3D]:
 	var bodies: Array[RigidBody3D] = []
 	if res.is_empty():
 		return bodies
@@ -2417,6 +2548,7 @@ func _finish_slice(res: Dictionary, local_plane: Plane, plane: Plane, push_veloc
 		bodies = _spawn_fragments(data, global_transform.origin, Vector3.ZERO, false, true, plane)
 		for b in bodies:
 			b.linear_velocity += push_velocity
+		_apply_cut_push(bodies, plane, rest and push_velocity.is_zero_approx())
 	if stay == null:
 		_finish_shattered()
 	elif fall_empty:
@@ -2442,13 +2574,21 @@ func _finish_slice(res: Dictionary, local_plane: Plane, plane: Plane, push_veloc
 ## Returns the new rigid bodies (cut halves or fragments).
 func strike(plane: Plane, point: Vector3, sharpness: float, push_velocity := Vector3.ZERO,
 		blunt_damage := 1.0, forward := Vector3.ZERO, depth := INF, length := 1.0,
-		width := 0.03) -> Array[RigidBody3D]:
+		width := 0.03, rest_parts := false) -> Array[RigidBody3D]:
+	if _is_shattered and sharpness >= cut_resistance and _cut_crumble(plane):
+		return [] as Array[RigidBody3D]
+	if sharpness >= cut_resistance:
+		# A held piece of a crumbling mesh is cut: the cut stops the crumbling
+		# on its far side (the piece itself is cut as usual).
+		var own := _crumble_owner()
+		if own != null and own._cut_crumble(plane):
+			return [] as Array[RigidBody3D]
 	if sharpness >= cut_resistance:
 		if sliceable and forward != Vector3.ZERO and depth < INF:
 			# The blade only goes in so far: a notch instead of a full cut.
 			return notch(plane, point, forward, depth, length, width, push_velocity)
 		if sliceable:
-			return slice(plane, push_velocity)
+			return slice(plane, push_velocity, rest_parts)
 		# Sharp enough, but this mesh can't be cut: a sharp hit.
 		return hit(point, push_velocity, blunt_damage, DamageType.DAMAGE_SHARP)
 	# Blunt blow: knock loose rigid bodies around and do damage.
@@ -2669,6 +2809,7 @@ func _finish_carve(res: Dictionary, planes: Array[Plane], region: AABB, point: V
 		bodies = _spawn_fragments(data, point, Vector3.ZERO, false, true, plane)
 		for b in bodies:
 			b.linear_velocity += push_velocity * 0.5
+		_apply_cut_push(bodies, plane)
 	if not (res["plugs"] as Dictionary).is_empty():
 		var pd := GAMSFractureData.from_prepared(_source_mesh(), res["plugs"])
 		for b in _spawn_fragments(pd, point, Vector3.ZERO, false, true, plane):
@@ -2812,7 +2953,7 @@ func _notch_chunks(planes: Array[Plane], point: Vector3, push_velocity: Vector3)
 
 ## Chunk mode: cuts every chunk the plane passes through. The halves become
 ## new chunks, then the support check drops whatever lost its hold.
-func _slice_chunks(local_plane: Plane, global_plane: Plane, push_velocity: Vector3) -> Array[RigidBody3D]:
+func _slice_chunks(local_plane: Plane, global_plane: Plane, push_velocity: Vector3, rest := false) -> Array[RigidBody3D]:
 	var bodies: Array[RigidBody3D] = []
 	if _rebar != null:
 		_on_rebar_cut(_rebar.cut_by_plane(local_plane))
@@ -2841,7 +2982,9 @@ func _slice_chunks(local_plane: Plane, global_plane: Plane, push_velocity: Vecto
 		var made: Array[int] = []
 		for h in halves:
 			if h != null and h.get_volume() > 1e-9:
-				made.append(_add_chunk(h))
+				var added := _add_chunk(h)
+				if added >= 0:
+					made.append(added)
 		if made.size() == 2:
 			siblings[Vector2i(made[0], made[1])] = true
 		new_chunks.append_array(made)
@@ -2854,11 +2997,65 @@ func _slice_chunks(local_plane: Plane, global_plane: Plane, push_velocity: Vecto
 		bodies.append_array(_settle_links(global_transform.origin, global_plane))
 		for b in bodies:
 			b.linear_velocity += push_velocity
+		_apply_cut_push(bodies, global_plane, rest and push_velocity.is_zero_approx())
+	else:
+		# A loose part made of chunks (a piece of a wall that fell as one):
+		# nothing holds it in place, so the cut splits it. The smaller side
+		# comes off (as connected groups); the rest stays this body.
+		var front: Array[int] = []
+		var back: Array[int] = []
+		for i in _chunk_nodes.size():
+			if _chunk_nodes[i] == null:
+				continue
+			var centre := Vector3.ZERO
+			var hull: PackedVector3Array = _chunk_data.hulls[i]
+			for p in hull:
+				centre += p
+			centre = centre / maxf(1.0, hull.size()) + _chunk_data.offsets[i]
+			(front if local_plane.distance_to(centre) > 0.0 else back).append(i)
+		if not front.is_empty() and not back.is_empty():
+			var off := front if front.size() <= back.size() else back
+			bodies = _release_loose_chunks(off, global_transform.origin, global_plane)
+			var away := global_plane.normal * (1.0 if off == front else -1.0)
+			for b in bodies:
+				b.linear_velocity += push_velocity + (Vector3.ZERO if rest else away * 0.5)
+			_apply_cut_push(bodies, global_plane, rest and push_velocity.is_zero_approx())
 	if not _chunk_nodes.any(func(n: Variant) -> bool: return n != null):
 		_finish_shattered()
 	_add_cut_marks(global_plane, bodies, global_transform * _source_mesh().get_aabb())
 	_emit_break(&"slice", global_plane.project(global_transform.origin), push_velocity.length(), bodies)
 	return bodies
+
+
+## A piece (this mesh rides on a fragment body) that is held at rest gets
+## going again when hit.
+func _wake_rested_body() -> void:
+	var rb := get_parent() as RigidBody3D
+	if rb != null and rb.freeze and rb.freeze_mode == RigidBody3D.FREEZE_MODE_STATIC and rb.has_meta(&"ms_fragment"):
+		rb.freeze = false
+		rb.sleeping = false
+
+
+## [member cut_push]: parts cut off move away from (or towards) the cut.
+func _apply_cut_push(bodies: Array[RigidBody3D], plane: Plane, rest := false) -> void:
+	if is_zero_approx(cut_push):
+		if rest:
+			# Stay exactly in place until something disturbs them: held like
+			# a piece that came to rest (a body would settle a few mm into
+			# what it stands on, a visible jolt). A hit on it, or what holds
+			# it breaking away, lets it go.
+			for b in bodies:
+				if is_instance_valid(b):
+					b.linear_velocity = Vector3.ZERO
+					b.angular_velocity = Vector3.ZERO
+					b.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+					b.freeze = true
+		return
+	for b in bodies:
+		if not is_instance_valid(b):
+			continue
+		var side := 1.0 if plane.distance_to(b.global_position) >= 0.0 else -1.0
+		b.linear_velocity += plane.normal * side * cut_push
 
 
 ## Chunk data may be shared with other instances: copy before changing it.
@@ -2899,6 +3096,8 @@ func _release_chunk_silently(i: int) -> void:
 ## Adds a new chunk (geometry in local space) with mesh, collision and graph slot.
 func _add_chunk(g: GAMSShatterGeometry) -> int:
 	var one := GAMSFractureData.from_cells(_source_mesh(), [g] as Array[GAMSShatterGeometry])
+	if one.meshes.is_empty():
+		return -1 # a sliver too thin to make a mesh from: dropped
 	var i := _chunk_nodes.size()
 	_chunk_data.meshes.append(one.meshes[0])
 	_chunk_data.offsets.append(one.offsets[0])
@@ -3064,7 +3263,7 @@ func _spawn_fragments(data: GAMSFractureData, impact_global: Vector3, impact_vel
 	var outside: Array = _blast if with_burst else []
 	var implode_bodies: Array[RigidBody3D] = []
 
-	var parent := _rigid_body.get_parent() if _rigid_body != null else get_parent()
+	var parent := _piece_host(_rigid_body.get_parent() if _rigid_body != null else get_parent())
 	var base_velocity := Vector3.ZERO
 	var base_spin := Vector3.ZERO
 	var body_origin := gt.origin
@@ -3472,6 +3671,7 @@ static func _thicken_hull(pts: PackedVector3Array, min_thickness := 0.01) -> Pac
 	# point sets; give them at least min_thickness in every direction.
 	if pts.is_empty():
 		return pts
+	pts = _weld_points(pts)
 	var a := pts[0]
 	var b := a
 	for p in pts:
@@ -3507,6 +3707,25 @@ static func _thicken_hull(pts: PackedVector3Array, min_thickness := 0.01) -> Pac
 			grown[k] = out[k] - off
 			grown[k + out.size()] = out[k] + off
 		out = grown
+	return out
+
+
+## Merges points that lie in the same thousandth of the set's size (corners
+## that appear several times, or almost: Jolt can fail on such clusters).
+static func _weld_points(pts: PackedVector3Array) -> PackedVector3Array:
+	var lo := pts[0]
+	var hi := pts[0]
+	for p in pts:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var inv := 1.0 / maxf((hi - lo).length() * 1e-3, 1e-5)
+	var seen := {}
+	var out := PackedVector3Array()
+	for p in pts:
+		var key := Vector3i((p * inv).round())
+		if not seen.has(key):
+			seen[key] = true
+			out.append(p)
 	return out
 
 
@@ -3652,6 +3871,8 @@ func _make_child_shatterable(whole := false, big := false) -> GAMSShatterableMes
 	c.density = get_effective_density() # pieces weigh their share of the original
 	c.total_mass = 0.0
 	c.explosion_speed = explosion_speed
+	c.cut_push = cut_push
+	c.cut_parts_rest = cut_parts_rest
 	c.random_spin = random_spin
 	c.explosion_origin = explosion_origin
 	c.implosion_time = implosion_time
@@ -3708,7 +3929,10 @@ func _make_child_shatterable(whole := false, big := false) -> GAMSShatterableMes
 	c.tear_damage = tear_damage
 	c.tear_radius = tear_radius
 	c.dent_resolution = dent_resolution
-	c.max_load = 0.0 # loose pieces carry nothing special
+	# Loose pieces carry nothing special; a part cut off whole keeps the
+	# plank's strength (its cross-section did not change).
+	c.max_load = max_load if whole else 0.0
+	c.load_leverage = load_leverage
 	c.dent_springback = dent_springback
 	c.springback_time = springback_time
 	c.dent_heal_rate = dent_heal_rate
@@ -3729,6 +3953,7 @@ func _make_child_shatterable(whole := false, big := false) -> GAMSShatterableMes
 	if whole:
 		c.break_styles = break_styles
 		c.debug_support_view = debug_support_view
+		c.debug_fracture_outlines = debug_fracture_outlines
 	c.lod_remove_volume = lod_remove_volume
 	c.fragment_visibility_range = fragment_visibility_range
 	c.fragments_sliceable = fragments_sliceable
@@ -3737,6 +3962,8 @@ func _make_child_shatterable(whole := false, big := false) -> GAMSShatterableMes
 	c.radial_rings = radial_rings
 	c.radial_rays = radial_rays
 	c.crack_hold_time = crack_hold_time if whole else 0.0
+	c.crumble_gravity = crumble_gravity
+	c.crumble_overhang = crumble_overhang
 	c.break_effect = break_effect
 	c.effect_material = effect_material
 	c.break_sounds = break_sounds
@@ -3813,10 +4040,9 @@ func restore(duration := -1.0) -> void:
 			_partial_stale = true
 	_partial_queue.clear()
 
-	var frame := _root_frame()
 	var bodies: Array[RigidBody3D] = []
 	var starts: Array[Transform3D] = []
-	var targets: Array[Transform3D] = []
+	var targets: Array[Transform3D] = [] # home relative to this mesh (it may still move)
 	for item: Array in _restore_items:
 		var obj: Variant = item[0]
 		if not is_instance_valid(obj) or (obj as Node).is_queued_for_deletion() or GAMSShatterPool.is_in_pool(obj):
@@ -3831,16 +4057,19 @@ func restore(duration := -1.0) -> void:
 			proxy.queue_free()
 		body.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		body.freeze = true
-		body.collision_layer = 0
-		body.collision_mask = 0
+		if not restore_keeps_collision:
+			body.collision_layer = 0
+			body.collision_mask = 0
 		bodies.append(body)
 		starts.append(body.global_transform)
-		targets.append(frame * (item[1] as Transform3D))
+		targets.append(item[1] as Transform3D)
+	_restore_in_flight = _restore_items.duplicate()
 	_restore_items.clear()
 	if bodies.is_empty() and not _is_damaged():
 		_clear_tracks()
 		return
 	_restoring = true
+	_restore_bodies = bodies
 	if not restore_sounds.is_empty():
 		_play_sound(restore_sounds.pick_random(), global_position)
 	if restore_style == RestoreStyle.RESTORE_REWIND and not _tracks.is_empty() and duration > 0.0:
@@ -3850,14 +4079,287 @@ func restore(duration := -1.0) -> void:
 	if bodies.is_empty() or duration <= 0.0:
 		_finish_restore(bodies)
 		return
+	if restore_blocked != RestoreBlocked.BLOCKED_PASS_THROUGH:
+		_fly_home_around_walls(bodies, starts, targets, duration)
+		return
 	var step := func(t: float) -> void:
 		var e := ease(t, -2.2) # smooth in and out
+		var now := _root_frame() # follows the mesh if it moves meanwhile
 		for k in bodies.size():
 			if is_instance_valid(bodies[k]):
-				bodies[k].global_transform = starts[k].interpolate_with(targets[k], e)
+				bodies[k].global_transform = starts[k].interpolate_with(now * targets[k], e)
 	var tween := create_tween()
 	tween.tween_method(step, 0.0, 1.0, duration)
 	tween.finished.connect(_finish_restore.bind(bodies))
+
+
+## The flight home when walls count ([member restore_blocked]): every piece
+## on its own, over walls or waiting at them. [param homes] are relative to
+## this mesh.
+func _fly_home_around_walls(bodies: Array[RigidBody3D], starts: Array[Transform3D], homes: Array[Transform3D], duration: float) -> void:
+	var path := func(k: int, u: float, now: Transform3D) -> Transform3D:
+		return starts[k].interpolate_with(now * homes[k], ease(u, -2.2))
+	_move_home(bodies, starts, homes, duration, path, Callable())
+
+
+## Moves every piece along [param path] (k, progress 0..1, this mesh's frame
+## now -> pose) over [param duration] seconds, each piece on its own clock:
+## with [member restore_blocked] a piece waits at walls or goes over them.
+## [param each_step] (overall progress) runs every frame. Then the mesh is whole.
+func _move_home(bodies: Array[RigidBody3D], starts: Array[Transform3D], homes: Array[Transform3D], duration: float, path: Callable, each_step: Callable) -> void:
+	var generation := _restore_generation
+	var walls := restore_blocked != RestoreBlocked.BLOCKED_PASS_THROUGH
+	var around := restore_blocked == RestoreBlocked.BLOCKED_GO_AROUND
+	var n := bodies.size()
+	var probes: Array[Shape3D] = [] # a slightly smaller copy of each piece's shape
+	var probe_xf: Array[Transform3D] = []
+	var overs: Array[Vector3] = [] # go around: [height, from, to] (x = NAN: straight)
+	var ignores: Array[Dictionary] = [] # per piece: what it lies in / sits against at home
+	var progress := PackedFloat32Array()
+	var waited := PackedFloat32Array()
+	var through := PackedByteArray()
+	progress.resize(n)
+	waited.resize(n)
+	through.resize(n)
+	var ours := {}
+	for b in bodies:
+		ours[b.get_rid()] = true
+	var frame := _root_frame()
+	for k in n:
+		var shape_xf := _probe_shape(bodies[k]) if walls else [null, Transform3D()]
+		probes.append(shape_xf[0])
+		probe_xf.append(shape_xf[1])
+		var skip := ours.duplicate()
+		if probes[k] != null:
+			# What it lies in or on (the floor below too) where it starts and
+			# where it ends up does not count.
+			for xf: Transform3D in [starts[k], frame * homes[k]]:
+				for low in [0.0, 0.35]:
+					for rid in _static_hits(probes[k], xf.translated(Vector3.DOWN * low) * probe_xf[k], skip):
+						skip[rid] = true
+		ignores.append(skip)
+		overs.append(_over_walls(probes[k], probe_xf[k], func(u: float, f: Transform3D) -> Transform3D: return path.call(k, u, f), frame, skip) if around and probes[k] != null else Vector3(NAN, 0, 0))
+	var pose_at := func(k: int, u: float, now: Transform3D) -> Transform3D:
+		var xf: Transform3D = path.call(k, u, now)
+		var o: Vector3 = overs[k]
+		if not is_nan(o.x):
+			# Up to the wall's height before it, across, down after it.
+			var w := 1.0
+			const RAMP := 0.18
+			if u < o.y:
+				w = clampf(1.0 - (o.y - u) / RAMP, 0.0, 1.0)
+			elif u > o.z:
+				w = clampf(1.0 - (u - o.z) / RAMP, 0.0, 1.0)
+			w = smoothstep(0.0, 1.0, w)
+			xf.origin.y = lerpf(xf.origin.y, maxf(xf.origin.y, o.x), w)
+		return xf
+	var climb := PackedFloat32Array() # go around: extra height while climbing a wall it hit
+	climb.resize(n)
+	const CLIMB_SPEED := 3.0 # m/s
+	const MAX_CLIMB := 30.0 # m
+	var overall := 0.0
+	while true:
+		await get_tree().physics_frame
+		if generation != _restore_generation or not is_inside_tree():
+			return
+		var step := get_physics_process_delta_time() / maxf(duration, 0.01)
+		var now := _root_frame()
+		overall = minf(1.0, overall + step)
+		var done := overall >= 1.0
+		var dt := get_physics_process_delta_time()
+		for k in n:
+			var b := bodies[k]
+			if not is_instance_valid(b) or (progress[k] >= 1.0 and climb[k] <= 0.0):
+				continue
+			var u := minf(1.0, progress[k] + step)
+			var next: Transform3D = (pose_at.call(k, u, now) as Transform3D).translated(Vector3.UP * climb[k])
+			var check := walls and through[k] == 0 and probes[k] != null
+			if check and _moves_into_wall(probes[k], b.global_transform, next, probe_xf[k], ignores[k]):
+				waited[k] += dt
+				if around:
+					# The planned way over was not high enough (or a wall was
+					# missed): climb up the wall where it is, then go on. A
+					# piece that can't get past (its home is walled in) gives
+					# up after restore_wait_limit (or 30 m up) and passes through.
+					climb[k] += CLIMB_SPEED * dt
+					b.global_transform = b.global_transform.translated(Vector3.UP * CLIMB_SPEED * dt)
+					if (restore_wait_limit > 0.0 and waited[k] >= restore_wait_limit) or climb[k] > MAX_CLIMB:
+						through[k] = 1
+				elif restore_wait_limit > 0.0 and waited[k] >= restore_wait_limit:
+					through[k] = 1
+				done = false
+				continue
+			# Past the wall: come down from the climb again as far as it can.
+			if climb[k] > 0.0:
+				var lower := maxf(0.0, climb[k] - CLIMB_SPEED * dt)
+				var down := next.translated(Vector3.DOWN * (climb[k] - lower))
+				if not check or not _moves_into_wall(probes[k], next, down, probe_xf[k], ignores[k]):
+					next = down
+					climb[k] = lower
+				else:
+					# Something static sits on its home: it can't come down.
+					# Give up after a while and pass through to its place.
+					waited[k] += dt
+					if waited[k] >= (restore_wait_limit if restore_wait_limit > 0.0 else 10.0):
+						through[k] = 1
+			progress[k] = u
+			b.global_transform = next
+			if u < 1.0 or climb[k] > 0.0:
+				done = false
+		if each_step.is_valid():
+			each_step.call(overall)
+		if done:
+			break
+	_finish_restore(bodies)
+
+
+# Go around: [height to fly at, progress where the walls start, where they
+# end] for the path, or x = NAN if no wall is in the way.
+func _over_walls(shape: Shape3D, shape_xf: Transform3D, path: Callable, frame: Transform3D, skip: Dictionary) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var top := -INF
+	var from := INF
+	var to := -INF
+	const SAMPLES := 128 # (a fast piece crosses a thin wall in a short part of its way)
+	# Coarse steps first, each swept as a motion (which finds thin walls
+	# too); only steps that touch something are sampled finely. (128
+	# queries for every piece took 0.3 to 0.4 s for 50 pieces.)
+	const COARSE := 16
+	const FINE := SAMPLES / COARSE
+	var ex: Array[RID] = []
+	ex.assign(skip.keys())
+	var sweep := PhysicsShapeQueryParameters3D.new()
+	sweep.shape = shape
+	sweep.collide_with_areas = false
+	sweep.exclude = ex
+	var candidates: Array[int] = []
+	var prev: Transform3D = path.call(0.0, frame)
+	for c in COARSE:
+		var nxt: Transform3D = path.call(float(c + 1) / COARSE, frame)
+		sweep.transform = prev * shape_xf
+		sweep.motion = (nxt * shape_xf).origin - sweep.transform.origin
+		var hit := space.cast_motion(sweep)
+		if hit.is_empty() or hit[0] < 1.0 or _blocked_at(shape, nxt * shape_xf, skip):
+			for j in range(1, FINE + 1):
+				candidates.append(c * FINE + j)
+		prev = nxt
+	for i in candidates:
+		if i >= SAMPLES:
+			continue
+		var u := float(i) / SAMPLES
+		var xf: Transform3D = path.call(u, frame)
+		if not _blocked_at(shape, xf * shape_xf, skip):
+			continue
+		from = minf(from, u)
+		to = maxf(to, u)
+		# How high must it be here to clear the wall? Lower the piece onto it
+		# from high above.
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = shape
+		q.transform = (xf * shape_xf).translated(Vector3.UP * 30.0)
+		q.motion = Vector3.DOWN * 30.0
+		q.collide_with_areas = false
+		q.exclude = ex
+		var safe := space.cast_motion(q)
+		if not safe.is_empty() and safe[0] < 1.0:
+			top = maxf(top, xf.origin.y + 30.0 * (1.0 - safe[0]))
+	if top == -INF:
+		return Vector3(NAN, 0, 0)
+	# (The probe is a little smaller than the piece: some room on top.)
+	# (Its height from the points: get_debug_mesh() builds a whole hull mesh,
+	# 5 ms a piece.)
+	var height := 0.0
+	if shape is ConvexPolygonShape3D:
+		var lo := INF
+		var hi := -INF
+		for p in (shape as ConvexPolygonShape3D).points:
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+		height = hi - lo if hi >= lo else 0.0
+	else:
+		height = shape.get_debug_mesh().get_aabb().size.y
+	var room := height * 0.25 + 0.1
+	return Vector3(top + room, from - 0.5 / SAMPLES, to + 0.5 / SAMPLES)
+
+
+# A piece's shape, shrunk a little (so it doesn't count the floor or a wall
+# it only touches), and where it sits on the body: [Shape3D, Transform3D].
+func _probe_shape(body: RigidBody3D) -> Array:
+	for c in body.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape != null:
+			var col := c as CollisionShape3D
+			var pts := PackedVector3Array()
+			if col.shape is ConvexPolygonShape3D:
+				pts = (col.shape as ConvexPolygonShape3D).points
+			else:
+				var mi := body.get_node_or_null("Mesh") as MeshInstance3D
+				if mi != null and mi.mesh != null:
+					var box := mi.get_aabb()
+					for e in 8:
+						pts.append(col.transform.affine_inverse() * (mi.transform * box.get_endpoint(e)))
+			if pts.is_empty():
+				return [col.shape, col.transform]
+			var centre := Vector3.ZERO
+			for p in pts:
+				centre += p
+			centre /= pts.size()
+			var small := PackedVector3Array()
+			for p in pts:
+				small.append(centre + (p - centre) * 0.75)
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = small
+			hull.margin = 0.001 # (the default margin would touch the floor again)
+			return [hull, col.transform]
+	return [null, Transform3D()]
+
+
+# True if something static (a wall) overlaps the shape at xf.
+func _blocked_at(shape: Shape3D, xf: Transform3D, skip: Dictionary) -> bool:
+	return not _static_hits(shape, xf, skip).is_empty()
+
+
+# True if the shape would get into a wall (something static) going from
+# [param from] to [param to]. Something it already touches (the floor it
+# lies on, a corner grazing it) does not hold it up.
+func _moves_into_wall(shape: Shape3D, from: Transform3D, to: Transform3D, shape_xf: Transform3D, skip: Dictionary) -> bool:
+	var ahead := _static_hits(shape, to * shape_xf, skip)
+	if ahead.is_empty():
+		return false
+	var now := _static_hits(shape, from * shape_xf, skip)
+	var new_hits: Array[RID] = []
+	for rid in ahead:
+		if not now.has(rid):
+			new_hits.append(rid)
+	if new_hits.is_empty():
+		return false
+	# Only a floor below (a tilting piece grazing it with a corner)? That
+	# does not stop it either: a wall faces sideways.
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = to * shape_xf
+	q.collide_with_areas = false
+	var exclude: Array[RID] = []
+	exclude.assign(skip.keys())
+	exclude.append_array(now)
+	q.exclude = exclude
+	var rest := get_world_3d().direct_space_state.get_rest_info(q)
+	return rest.is_empty() or (rest["normal"] as Vector3).y < 0.7
+
+
+# The static things (walls, floor) the shape at xf overlaps, except skip.
+func _static_hits(shape: Shape3D, xf: Transform3D, skip: Dictionary) -> Array[RID]:
+	var out: Array[RID] = []
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = xf
+	q.collide_with_areas = false
+	for h in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		if skip.has(h["rid"]):
+			continue
+		var c: Object = h["collider"]
+		if c is StaticBody3D or c is CSGShape3D or c is GridMap:
+			out.append(h["rid"])
+	return out
 
 
 ## True while this mesh, or the mesh whose restore brings it back (cut
@@ -3870,6 +4372,12 @@ func _busy_restoring() -> bool:
 ## If set, [method restore] calls it first with the duration; when it returns
 ## true it handled the restore itself (see [GAMSShatterMorph]).
 var restore_override: Callable
+## The pieces of the repair under way ([method _finish_restore] only
+## completes that one).
+var _restore_bodies: Array = []
+## [body, home] of the pieces on their way home (saved with the state, so a
+## state saved during a repair goes on with it when loaded).
+var _restore_in_flight: Array = []
 
 
 ## The loose pieces that [method restore] would bring back, with the pose
@@ -3965,6 +4473,10 @@ func _send_body_home(duration: float) -> void:
 
 
 func _finish_restore(bodies: Array[RigidBody3D]) -> void:
+	if not is_same(bodies, _restore_bodies):
+		return # this repair was called off (a saved state was loaded meanwhile)
+	_restore_bodies = []
+	_restore_in_flight = []
 	for b in bodies:
 		if is_instance_valid(b):
 			_free_fragment(b)
@@ -4050,6 +4562,14 @@ static func load_scene_state(scene_root: Node, state: Dictionary) -> void:
 			keep.append(b)
 	_active_fragments = keep
 	for sm: GAMSShatterableMesh3D in touched:
+		# A repair under way is called off: the loaded state counts.
+		sm._restoring = false
+		sm._restore_generation += 1 # stops a repair's piece mover still running
+		for c in sm.get_children():
+			if c is GAMSShatterMorph:
+				(c as GAMSShatterMorph).cancel()
+		sm._restore_bodies = []
+		sm._restore_in_flight = []
 		var key := str(scene_root.get_path_to(sm))
 		sm._load_intact(meshes[key] if meshes.has(key) else {"gone": true})
 	var made: Array[RigidBody3D] = []
@@ -4069,6 +4589,8 @@ static func load_scene_state(scene_root: Node, state: Dictionary) -> void:
 		var key := str(scene_root.get_path_to(sm))
 		if meshes.has(key) and (meshes[key] as Dictionary).has("restore"):
 			sm._load_restore_links(meshes[key]["restore"], made)
+			if (meshes[key]["restore"] as Dictionary).get("restoring", false):
+				sm.restore.call_deferred() # saved during a repair: it goes on
 	for b in made:
 		if b != null:
 			_active_fragments.append(b)
@@ -4112,7 +4634,7 @@ static func _state_roots(scene_root: Node, only: Array) -> Array:
 ## Home positions and rewind tracks, with pieces referred to by index.
 func _save_restore_links(index_of: Dictionary) -> Dictionary:
 	var items: Array = []
-	for it: Array in _restore_items:
+	for it: Array in _restore_items + (_restore_in_flight if _restoring else []):
 		var b: Variant = it[0]
 		if is_instance_valid(b) and index_of.has((b as Node).get_instance_id()):
 			items.append([index_of[(b as Node).get_instance_id()], it[1]])
@@ -4130,7 +4652,8 @@ func _save_restore_links(index_of: Dictionary) -> Dictionary:
 				"ghost_materials": tr.ghost_materials.map(func(m: Variant) -> String:
 					return _material_path(m) if m is Material else ""),
 				"ghost_local": tr.ghost_local, "break_time": tr.break_time, "root_ghost": tr.root_ghost})
-	return {"items": items, "tracks": tracks, "clock": _clock}
+	return {"items": items, "tracks": tracks, "clock": _clock, "frame_times": _frame_times, "frame_poses": _frame_poses,
+			"restoring": _restoring}
 
 
 func _load_restore_links(d: Dictionary, bodies: Array[RigidBody3D]) -> void:
@@ -4171,6 +4694,8 @@ func _load_restore_links(d: Dictionary, bodies: Array[RigidBody3D]) -> void:
 			(made[i] as RewindTrack).parent = made[p]
 	_tracks = made
 	_clock = d.get("clock", 0.0)
+	_frame_times = d.get("frame_times", PackedFloat32Array([0.0]))
+	_frame_poses.assign(d.get("frame_poses", [_root_frame()]))
 
 
 func _save_intact() -> Dictionary:
@@ -4354,20 +4879,27 @@ static func _load_piece(scene_root: Node, rec: Dictionary) -> RigidBody3D:
 var _settings_cache := {}
 
 
+# Names of the stored script settings (the same for every node of this
+# script: listed once, get_property_list() is slow with hundreds of pieces).
+static var _setting_names: Array[StringName] = []
+
+
 func _settings_snapshot() -> Dictionary:
 	if not _settings_cache.is_empty():
 		return _settings_cache
+	if _setting_names.is_empty():
+		for p in get_property_list():
+			if (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) and (p["usage"] & PROPERTY_USAGE_STORAGE):
+				_setting_names.append(StringName(p["name"]))
 	var d := {}
-	for p in get_property_list():
-		if not (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) or not (p["usage"] & PROPERTY_USAGE_STORAGE):
-			continue
-		var v: Variant = get(p["name"])
+	for pname in _setting_names:
+		var v: Variant = get(pname)
 		match typeof(v):
 			TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_VECTOR3, TYPE_STRING, TYPE_STRING_NAME, TYPE_COLOR:
-				d[p["name"]] = v
+				d[pname] = v
 			TYPE_OBJECT:
 				if v is Material:
-					d[p["name"]] = "res:" + _material_path(v)
+					d[pname] = "res:" + _material_path(v)
 	_settings_cache = d
 	return d
 
@@ -4382,6 +4914,7 @@ func _apply_settings(d: Dictionary) -> void:
 			continue
 		if k != "preset":
 			set(k, v)
+	_settings_cache = d # (these are its settings now: the next save needs no new list)
 
 #endregion
 
@@ -4478,6 +5011,10 @@ class RewindTrack:
 
 
 var _tracks: Array = []
+## Where this mesh stood while the pieces were recorded (on a moving cart it
+## moves): a rewind replays the pieces relative to where it stands now.
+var _frame_times := PackedFloat32Array()
+var _frame_poses: Array[Transform3D] = []
 var _track_of := {}
 var _clock := 0.0
 var _recording := false
@@ -4492,6 +5029,9 @@ func _start_track(body: RigidBody3D, spawn: Transform3D, parent_body: RigidBody3
 		if _tracks.is_empty():
 			_clock = 0.0
 		_recording = true
+	if _tracks.is_empty():
+		_frame_times = PackedFloat32Array([_clock])
+		_frame_poses = [_root_frame()]
 	var tr := RewindTrack.new()
 	tr.body = body
 	tr.spawn_time = _clock
@@ -4523,6 +5063,8 @@ func _record(delta: float) -> void:
 			tr.resting = true
 		else:
 			any_moving = true
+	_frame_times.append(_clock)
+	_frame_poses.append(_root_frame())
 	if not any_moving:
 		_recording = false
 
@@ -4546,6 +5088,9 @@ func _note_root_change() -> void:
 	if restore_style != RestoreStyle.RESTORE_REWIND or not restorable or _restore_root != null 			or _chunk_data != null or mesh == null or not visible:
 		return
 	var at := _timeline_mark()
+	if _tracks.is_empty():
+		_frame_times = PackedFloat32Array([at])
+		_frame_poses = [_root_frame()]
 	var g := RewindTrack.new()
 	g.root_ghost = true
 	g.spawn_time = _last_root_break
@@ -4566,6 +5111,8 @@ var _root_change_noted := false
 
 func _clear_tracks() -> void:
 	_last_root_break = 0.0
+	_frame_times.clear()
+	_frame_poses.clear()
 	_tracks.clear()
 	_track_of.clear()
 	_recording = false
@@ -4574,13 +5121,33 @@ func _clear_tracks() -> void:
 
 ## Plays the recorded motion backwards: every piece retraces its path at the
 ## original speed; pieces of pieces merge back into their parent piece at the
-## moment they broke off from it.
+## moment they broke off from it. If the mesh moved since it broke, the whole
+## recording drifts along with it while it plays, so the pieces end up where
+## the mesh is now. [param homes] are relative to this mesh.
 func _play_rewind(bodies: Array[RigidBody3D], starts: Array[Transform3D], homes: Array[Transform3D]) -> void:
 	_recording = false
 	var t_end := 0.0
 	for tr: RewindTrack in _tracks:
 		t_end = maxf(t_end, tr.times[tr.times.size() - 1])
 	t_end = minf(t_end, rewind_max_time)
+	# The recording ends where the pieces and the mesh are now (a piece on a
+	# cart may have ridden on unrecorded, asleep): a short last step.
+	var now0 := _root_frame()
+	var moved_on := not _frame_poses.is_empty() and not _frame_poses[_frame_poses.size() - 1].is_equal_approx(now0)
+	for k in bodies.size():
+		var tr: RewindTrack = _track_of.get(bodies[k].get_instance_id())
+		if tr != null and not tr.poses.is_empty() and not tr.poses[tr.poses.size() - 1].is_equal_approx(starts[k]):
+			moved_on = true
+	if moved_on:
+		var gap := 0.25
+		for k in bodies.size():
+			var tr: RewindTrack = _track_of.get(bodies[k].get_instance_id())
+			if tr != null and tr.times[tr.times.size() - 1] <= t_end:
+				tr.times.append(t_end + gap)
+				tr.poses.append(starts[k])
+		_frame_times.append(t_end + gap)
+		_frame_poses.append(now0)
+		t_end += gap
 	var tracks: Array = []
 	for b in bodies:
 		tracks.append(_track_of.get(b.get_instance_id()))
@@ -4604,17 +5171,66 @@ func _play_rewind(bodies: Array[RigidBody3D], starts: Array[Transform3D], homes:
 		ghosts.append([tr, g])
 	var blend := 0.25 # seconds to move from where a piece lies now onto its recorded path
 	var duration := maxf(0.3, t_end / maxf(0.05, rewind_speed))
-	var step := func(u: float) -> void:
+	# If the mesh moved since it broke (a cart drove on), the pieces must end
+	# up where it is now. A piece that rode along with it (lies on the cart)
+	# retraces its path relative to the mesh: it stays on the cart. Every
+	# other piece retraces its own path and takes the shift along on its way:
+	# bit by bit as it flies back (while it lies still in the recording, it
+	# lies still in the rewind too), so it is relative to the mesh when home.
+	var first := _frame_at(0.0)
+	var riders := {}
+	var lengths := {} # track -> [times, path length from the start up to each]
+	for tr: RewindTrack in _tracks:
+		var along := PackedFloat32Array([0.0])
+		for i in range(1, tr.poses.size()):
+			along.append(along[i - 1] + tr.poses[i].origin.distance_to(tr.poses[i - 1].origin))
+		lengths[tr] = along
+		if tr.poses.size() < 3:
+			continue
+		var t_a := lerpf(tr.spawn_time, tr.times[tr.times.size() - 1], 0.5)
+		var t_b: float = tr.times[tr.times.size() - 1]
+		var rel_a := _frame_at(t_a).affine_inverse() * tr.pose_at(t_a)
+		var rel_b := _frame_at(t_b).affine_inverse() * tr.pose_at(t_b)
+		var rel_moved := rel_a.origin.distance_to(rel_b.origin)
+		var world_moved := tr.pose_at(t_a).origin.distance_to(tr.pose_at(t_b).origin)
+		if rel_moved < 0.15 and world_moved > rel_moved + 0.3:
+			riders[tr] = true
+	var relocate := func(tr: RewindTrack, pose: Transform3D, t: float, u: float, now: Transform3D) -> Transform3D:
+		if riders.has(tr):
+			return now * _frame_at(t).affine_inverse() * pose
+		if now.is_equal_approx(first):
+			return pose
+		# How much of its way home the piece has covered (by path length).
+		var done := u
+		var along: PackedFloat32Array = lengths.get(tr, PackedFloat32Array())
+		if along.size() > 1 and along[along.size() - 1] > 0.05:
+			var total := along[along.size() - 1]
+			var at := total
+			if t <= tr.times[0]:
+				at = 0.0
+			elif t < tr.times[tr.times.size() - 1]:
+				var hi := tr.times.bsearch(t)
+				var lo := hi - 1
+				at = lerpf(along[lo], along[hi], (t - tr.times[lo]) / maxf(1e-6, tr.times[hi] - tr.times[lo]))
+			# A piece that hardly flew can't take a long shift along in its
+			# short flight (it would dart): it moves over all the time then.
+			var shift := (now * first.affine_inverse() * tr.poses[0]).origin.distance_to(tr.poses[0].origin)
+			done = lerpf(u, 1.0 - at / total, clampf(total / maxf(shift, 0.001), 0.0, 1.0))
+		return first.interpolate_with(now, smoothstep(0.0, 1.0, done)) * first.affine_inverse() * pose
+	var path := func(k: int, u: float, now: Transform3D) -> Transform3D:
+		var tr: RewindTrack = tracks[k]
+		if tr == null:
+			return starts[k].interpolate_with(now * homes[k], u)
 		var t := t_end * (1.0 - u)
+		var target: Transform3D = relocate.call(tr, tr.pose_at(t), t, u, now)
 		var w := clampf(u * duration / blend, 0.0, 1.0)
+		return starts[k].interpolate_with(target, w) if w < 1.0 else target
+	var each_step := func(u: float) -> void:
+		var t := t_end * (1.0 - u)
+		var now := _root_frame()
 		for k in bodies.size():
-			if not is_instance_valid(bodies[k]):
-				continue
-			var tr: RewindTrack = tracks[k]
-			var target: Transform3D = tr.pose_at(t) if tr != null else starts[k].interpolate_with(homes[k], u)
-			bodies[k].global_transform = starts[k].interpolate_with(target, w) if w < 1.0 else target
-			if tr != null:
-				bodies[k].visible = not _merged_into_ghost(tr, t)
+			if is_instance_valid(bodies[k]) and tracks[k] != null:
+				bodies[k].visible = not _merged_into_ghost(tracks[k], t)
 		if latest_root_ghost >= 0.0 and not _is_shattered:
 			visible = t >= latest_root_ghost # the current look comes last
 		# Bullet holes and cut marks appear in the order they were made.
@@ -4626,14 +5242,48 @@ func _play_rewind(bodies: Array[RigidBody3D], starts: Array[Transform3D], homes:
 			var g: MeshInstance3D = gi[1]
 			g.visible = t < tr.break_time and not _merged_into_ghost(tr, t) and (not tr.root_ghost or t >= tr.spawn_time)
 			if g.visible:
-				g.global_transform = tr.pose_at(t) * tr.ghost_local
-	var tween := create_tween()
-	tween.tween_method(step, 0.0, 1.0, duration)
-	tween.finished.connect(func() -> void:
+				g.global_transform = (relocate.call(tr, tr.pose_at(t), t, u, now) as Transform3D) * tr.ghost_local
+	restored.connect(func() -> void:
 		for gi: Array in ghosts:
-			(gi[1] as Node).queue_free()
-		_clear_tracks()
-		_finish_restore(bodies))
+			if is_instance_valid(gi[1]):
+				(gi[1] as Node).queue_free()
+		_clear_tracks(), CONNECT_ONE_SHOT)
+	if restore_blocked == RestoreBlocked.BLOCKED_PASS_THROUGH:
+		var step := func(u: float) -> void:
+			var now := _root_frame()
+			for k in bodies.size():
+				if is_instance_valid(bodies[k]):
+					bodies[k].global_transform = path.call(k, u, now)
+			each_step.call(u)
+		var tween := create_tween()
+		tween.tween_method(step, 0.0, 1.0, duration)
+		tween.finished.connect(_finish_restore.bind(bodies))
+	else:
+		_move_home(bodies, starts, homes, duration, path, each_step)
+
+
+## Where loose pieces go: next to the mesh, but not inside a physics body
+## (a moving platform, a cart): pieces in there would ride along with it
+## instead of falling.
+static func _piece_host(start: Node) -> Node:
+	var n := start
+	while n is CollisionObject3D and n.get_parent() != null:
+		n = n.get_parent()
+	return n
+
+
+## Where this mesh stood at [param t] on the rewind clock.
+func _frame_at(t: float) -> Transform3D:
+	if _frame_poses.is_empty():
+		return _root_frame()
+	var last := _frame_times.size() - 1
+	if t <= _frame_times[0]:
+		return _frame_poses[0]
+	if t >= _frame_times[last]:
+		return _frame_poses[last]
+	var hi := _frame_times.bsearch(t)
+	var lo := hi - 1
+	return _frame_poses[lo].interpolate_with(_frame_poses[hi], (t - _frame_times[lo]) / maxf(1e-6, _frame_times[hi] - _frame_times[lo]))
 
 
 ## True while the piece of [param tr] is shown as part of its parent's ghost.
@@ -4732,6 +5382,12 @@ static var _generated_crack: Texture2D
 ## mesh's own settings).
 func hit(point: Vector3, velocity := Vector3.ZERO, damage := 1.0,
 		type := DamageType.DAMAGE_GENERIC, strength := -1.0, style: StringName = &"") -> Array[RigidBody3D]:
+	_wake_rested_body()
+	if _is_shattered and _restart_crumble(point, velocity):
+		return [] as Array[RigidBody3D]
+	var crumbling := _crumble_owner()
+	if crumbling != null and crumbling._restart_crumble(point, velocity):
+		return [] as Array[RigidBody3D]
 	var st := get_break_style(style)
 	if st == null:
 		return _hit_core(point, velocity, damage, type, strength)
@@ -5141,7 +5797,15 @@ func _wake_neighbours() -> void:
 	q.transform = Transform3D(Basis(), box.get_center())
 	for hit_info in get_world_3d().direct_space_state.intersect_shape(q, 64):
 		var rb := hit_info["collider"] as RigidBody3D
-		if rb != null and rb.sleeping and not rb.freeze:
+		if rb == null:
+			continue
+		if rb.freeze and rb.freeze_mode == RigidBody3D.FREEZE_MODE_STATIC and rb.has_meta(&"ms_fragment") \
+				and rb.global_position.y > box.position.y + 0.1:
+			# A piece that came to rest on this mesh (and was frozen after a
+			# while, e.g. a part cut off that stayed in place): let it fall.
+			# Rubble on the floor around it stays frozen.
+			rb.freeze = false
+		if rb.sleeping and not rb.freeze:
 			rb.sleeping = false
 
 
@@ -5475,9 +6139,159 @@ static func _crack_image() -> Texture2D:
 
 #region Spider web
 
+# Release time of a held piece that a cut saved: it stays until hit again.
+const _KEPT := 1 << 62
+var _hold_impact := Vector3.ZERO
+# Held piece id -> its current release timer (older timers do nothing).
+var _release_turn := {}
+
+
+## A cut through the still-held pieces while they fall out one by one:
+## the pieces on the other side of the cut (away from the hit) stay, as if
+## the spreading break had been cut off. True if any piece was saved.
+func _cut_crumble(plane: Plane) -> bool:
+	var impact_side := plane.distance_to(_hold_impact)
+	var saved := false
+	for id: int in _held.keys():
+		var piece := instance_from_id(id) as RigidBody3D
+		if piece == null or not piece.freeze:
+			continue
+		# Pieces the blade goes through are cut along it: the far part stays
+		# (a clean cut face), the near part drops out.
+		if _cut_held_piece(piece, plane, impact_side):
+			saved = true
+			continue
+		if int(_release_at.get(id, 0)) == _KEPT:
+			continue
+		if plane.distance_to(piece.global_position) * impact_side < 0.0:
+			_release_at[id] = _KEPT
+			_release_turn[id] = int(_release_turn.get(id, 0)) + 1
+			saved = true
+	if saved:
+		_check_hold_support.call_deferred()
+	return saved
+
+
+## Cuts a held piece the plane goes through: the piece keeps the part on
+## the far side of the cut (seen from the hit) and stays; the near part
+## falls as a piece of its own. False if the plane misses the piece.
+func _cut_held_piece(piece: RigidBody3D, plane: Plane, impact_side: float) -> bool:
+	var mi := piece.get_node_or_null("Mesh") as MeshInstance3D
+	if mi == null or mi.mesh == null:
+		return false
+	var box := mi.global_transform * mi.get_aabb()
+	var lo := INF
+	var hi := -INF
+	for c in 8:
+		var dist := plane.distance_to(box.get_endpoint(c))
+		lo = minf(lo, dist)
+		hi = maxf(hi, dist)
+	if lo > -0.005 or hi < 0.005:
+		return false
+	var geom := GAMSShatterGeometry.from_mesh(mi.mesh)
+	var local_plane := mi.global_transform.affine_inverse() * plane
+	var halves := GAMSFractureData.slice_geometry(geom, local_plane, interior_uv_scale)
+	if halves[0] == null or halves[1] == null:
+		return false
+	var interior := interior_material if interior_material != null else _material_for_source(0)
+	var mats: Array = []
+	for sidx in mi.mesh.get_surface_count():
+		mats.append(mi.get_active_material(sidx))
+	var parts: Array = [] # [ArrayMesh, materials, far side?]
+	for h: GAMSShatterGeometry in halves:
+		var am := h.to_array_mesh()
+		var smap := h.get_output_surface_map()
+		var hm: Array = []
+		for sidx in smap.size():
+			hm.append(interior if smap[sidx] < 0 else (mats[smap[sidx]] if smap[sidx] < mats.size() else interior))
+		var centre := mi.global_transform * h.get_aabb().get_center()
+		parts.append([am, hm, plane.distance_to(centre) * impact_side < 0.0])
+	if parts[0][2] == parts[1][2]:
+		return false
+	var id := piece.get_instance_id()
+	for part: Array in parts:
+		if part[2]:
+			# The far part: this piece, kept in place.
+			_set_piece_mesh(piece, mi, part[0], part[1])
+			_release_at[id] = _KEPT
+			_release_turn[id] = int(_release_turn.get(id, 0)) + 1
+			continue
+		# The near part drops out as a new piece.
+		var body := RigidBody3D.new()
+		body.mass = piece.mass * 0.5
+		body.collision_layer = piece.collision_layer
+		body.collision_mask = piece.collision_mask
+		body.physics_material_override = piece.physics_material_override
+		var nm := MeshInstance3D.new()
+		nm.name = "Mesh"
+		body.add_child(nm)
+		var col := CollisionShape3D.new()
+		body.add_child(col)
+		piece.get_parent().add_child(body)
+		body.global_transform = piece.global_transform
+		nm.transform = mi.transform
+		_set_piece_mesh(body, nm, part[0], part[1])
+		body.linear_velocity = _hold_push * 0.3
+		restored.connect(body.queue_free, CONNECT_ONE_SHOT)
+		get_tree().create_timer(maxf(fragment_lifetime, 4.0) if fragment_lifetime > 0.0 else 8.0).timeout.connect(func() -> void:
+			if is_instance_valid(body):
+				body.queue_free())
+	return true
+
+
+static func _set_piece_mesh(body: RigidBody3D, mi: MeshInstance3D, am: ArrayMesh, mats: Array) -> void:
+	mi.mesh = am
+	for sidx in mats.size():
+		mi.set_surface_override_material(sidx, mats[sidx])
+	for c in body.get_children():
+		if c is CollisionShape3D:
+			# Only the hull's corners (the raw vertices repeat every corner
+			# once per face, which Jolt can fail to build a hull from).
+			var pts := (am.create_convex_shape(true, false) as ConvexPolygonShape3D).points
+			for k in pts.size():
+				pts[k] = mi.transform * pts[k]
+			var hull := ConvexPolygonShape3D.new()
+			hull.points = _thicken_hull(pts)
+			(c as CollisionShape3D).shape = hull
+			break
+
+
+## The crumbling mesh a loose piece belongs to (null if none).
+func _crumble_owner() -> GAMSShatterableMesh3D:
+	var body := get_parent()
+	if body == null or not body.has_meta(&"ms_holder"):
+		return null
+	var o: Variant = body.get_meta(&"ms_holder")
+	if not is_instance_valid(o) or not (o is GAMSShatterableMesh3D):
+		return null
+	var own := o as GAMSShatterableMesh3D
+	return own if own != self and not own._held.is_empty() else null
+
+
+## A hit on pieces a cut saved: they start falling out again, from there.
+func _restart_crumble(point: Vector3, velocity: Vector3) -> bool:
+	var kept: Array[RigidBody3D] = []
+	for id: int in _held.keys():
+		if int(_release_at.get(id, 0)) != _KEPT:
+			continue
+		var piece := instance_from_id(id) as RigidBody3D
+		if piece != null and piece.freeze and piece.collision_layer != 0:
+			kept.append(piece)
+	if kept.is_empty():
+		return false
+	_hold_and_release(kept, point, velocity)
+	return true
+
+
+# Held pieces (instance ids) still in their place.
+var _held := {}
+var _hold_push := Vector3.ZERO
+
+
 ## Keeps the shards in place and lets them fall out one after another,
 ## nearest to the impact first.
 func _hold_and_release(bodies: Array[RigidBody3D], impact: Vector3, velocity: Vector3) -> void:
+	_hold_impact = impact
 	var order := bodies.duplicate()
 	var outside_first := fracture_pattern == FracturePattern.PATTERN_RADIAL_INVERSE
 	order.sort_custom(func(a: RigidBody3D, b: RigidBody3D) -> bool:
@@ -5485,6 +6299,7 @@ func _hold_and_release(bodies: Array[RigidBody3D], impact: Vector3, velocity: Ve
 		var db := b.global_position.distance_squared_to(impact)
 		return da > db if outside_first else da < db)
 	var push := velocity.normalized() * minf(velocity.length() * 0.05, 1.5)
+	_hold_push = push
 	for k in order.size():
 		var b: RigidBody3D = order[k]
 		b.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
@@ -5495,12 +6310,114 @@ func _hold_and_release(bodies: Array[RigidBody3D], impact: Vector3, velocity: Ve
 		var t := crack_hold_time * pow(float(k) / maxf(1.0, order.size() - 1), 1.3) * randf_range(0.7, 1.0)
 		# By id: the piece may be gone (restore, budget) before the timer fires.
 		var id := b.get_instance_id()
+		b.set_meta(&"ms_holder", self)
+		_held[id] = true
+		_release_at[id] = Time.get_ticks_msec() + int(t * 1000.0)
+		var turn := int(_release_turn.get(id, 0)) + 1
+		_release_turn[id] = turn
 		get_tree().create_timer(t).timeout.connect(func() -> void:
-			var piece := instance_from_id(id) as RigidBody3D
-			if piece != null and piece.freeze and piece.collision_layer != 0:
-				piece.freeze = false
-				piece.linear_velocity = push + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
-				piece.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2)))
+			# Saved by a cut, or held again by a later hit: not yet.
+			if int(_release_turn.get(id, 0)) != turn:
+				return
+			_release_held(id, push)
+			_check_hold_support())
+
+
+## Lets a held piece fall.
+func _release_held(id: int, push: Vector3) -> void:
+	_held.erase(id)
+	_release_turn[id] = int(_release_turn.get(id, 0)) + 1
+	_release_at[id] = mini(int(_release_at.get(id, 0)), Time.get_ticks_msec())
+	var piece := instance_from_id(id) as RigidBody3D
+	if piece != null and piece.freeze and piece.collision_layer != 0:
+		piece.freeze = false
+		piece.linear_velocity = push + Vector3(randf_range(-0.3, 0.3), 0.0, randf_range(-0.3, 0.3))
+		piece.angular_velocity = Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
+
+
+## [member crumble_gravity]: held pieces that no longer hang together with a
+## piece resting on something solid (not a piece of this mesh) fall now.
+func _check_hold_support() -> void:
+	if not crumble_gravity or _held.is_empty() or not is_inside_tree():
+		return
+	var ids: Array = []
+	var boxes: Array[AABB] = []
+	for id: int in _held.keys():
+		var piece := instance_from_id(id) as RigidBody3D
+		if piece == null or not piece.is_inside_tree():
+			_held.erase(id)
+			continue
+		var mi := piece.get_node_or_null("Mesh") as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		ids.append(id)
+		boxes.append(mi.global_transform * mi.get_aabb())
+	var space := get_world_3d().direct_space_state
+	var supported := {}
+	var queue: Array[int] = []
+	for i in ids.size():
+		# Something solid right under it (or touching it at the side)?
+		var box := boxes[i]
+		var shape := BoxShape3D.new()
+		shape.size = box.size + Vector3(0.04, 0.04, 0.04)
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = shape
+		q.transform = Transform3D(Basis(), box.get_center() + Vector3.DOWN * 0.03)
+		q.collide_with_areas = false
+		for h in space.intersect_shape(q, 16):
+			var c: Object = h["collider"]
+			if c is RigidBody3D and ((c as Node).has_meta(&"ms_fragment") or (c as Node).has_meta(&"ms_owner")):
+				continue
+			if c is Node and (c as Node).has_meta(_OWNER_META) and (c as Node).get_meta(_OWNER_META) == self:
+				continue
+			if c is CharacterBody3D or c is RigidBody3D:
+				continue
+			supported[i] = true
+			queue.append(i)
+			break
+	# Groups of held pieces that touch each other.
+	var group := PackedInt32Array()
+	group.resize(ids.size())
+	group.fill(-1)
+	var groups := 0
+	for start in ids.size():
+		if group[start] >= 0:
+			continue
+		group[start] = groups
+		var todo: Array[int] = [start]
+		while not todo.is_empty():
+			var i: int = todo.pop_back()
+			var grown := boxes[i].grow(0.03)
+			for j in ids.size():
+				if group[j] < 0 and grown.intersects(boxes[j]):
+					group[j] = groups
+					todo.append(j)
+		groups += 1
+	for g in groups:
+		var members: Array[int] = []
+		var anchors: Array[int] = []
+		var ext := AABB()
+		for i in ids.size():
+			if group[i] == g:
+				ext = boxes[i] if members.is_empty() else ext.merge(boxes[i])
+				members.append(i)
+				if supported.has(i):
+					anchors.append(i)
+		# Along the group's long side: what is held from both sides stays,
+		# what sticks out past the last support more than crumble_overhang
+		# breaks off.
+		var axis := Vector3.RIGHT if ext.size.x >= ext.size.z else Vector3.BACK
+		var lo := INF
+		var hi := -INF
+		for i in anchors:
+			var at := boxes[i].get_center().dot(axis)
+			lo = minf(lo, at)
+			hi = maxf(hi, at)
+		for i in members:
+			var at := boxes[i].get_center().dot(axis)
+			var out := maxf(lo - at, at - hi)
+			if anchors.is_empty() or out > crumble_overhang:
+				_release_held(ids[i], _hold_push * 0.3)
 
 #endregion
 
@@ -5759,7 +6676,8 @@ func get_load_capacity() -> float:
 func _check_load() -> void:
 	if _source_mesh() == null or not is_inside_tree():
 		return
-	var box := global_transform * _source_mesh().get_aabb()
+	# (The mesh as it is now: a cut leaves less of it.)
+	var box := global_transform * (mesh if mesh != null else _source_mesh()).get_aabb()
 	var top := box.end.y
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(box.size.x, load_height, box.size.z)
@@ -5770,6 +6688,7 @@ func _check_load() -> void:
 		q.exclude = [_rigid_body.get_rid()]
 	var total := 0.0
 	var seen := {}
+	var weights: Array = [] # [kg, world position]
 	for hit_info in get_world_3d().direct_space_state.intersect_shape(q, 64):
 		var c: Object = hit_info["collider"]
 		if c == null or seen.has(c) or c == _static_body:
@@ -5781,10 +6700,24 @@ func _check_load() -> void:
 			# A carried body (meta "ms_carried") weighs on its carrier instead.
 			if rb.collision_layer != 0 and rb.linear_velocity.length() < 1.5 and not rb.has_meta(&"ms_carried"):
 				total += rb.mass
+				weights.append([rb.mass, rb.global_position])
 		elif c is Node and (c as Node).has_meta(&"ms_mass"):
 			total += float((c as Node).get_meta(&"ms_mass"))
+			if c is Node3D:
+				weights.append([float((c as Node).get_meta(&"ms_mass")), (c as Node3D).global_position])
 	_current_load = total
 	var top_point := Vector3(box.get_center().x, top, box.get_center().z)
+	var support_cuts: Array = [] # [Plane] above the supports around the break
+	if load_leverage and not weights.is_empty():
+		# Weight as felt by the plank: what one weight in the middle would
+		# have to be to bend it as much as all of them do where they lie.
+		var lever := _leverage_load(weights)
+		if lever.size() >= 2:
+			total = lever[0]
+			top_point = lever[1]
+		if lever.size() >= 3:
+			support_cuts = lever[2]
+		_current_load = total
 	if total <= get_load_capacity():
 		_strain_time = -1.0 # relieved in time
 		return
@@ -5797,13 +6730,190 @@ func _check_load() -> void:
 			# Creaking and growing cracks: a warning before it gives way.
 			_emit_break(&"strain", top_point, total, [] as Array[RigidBody3D])
 			if show_cracks and _cracks.size() < 8:
-				var spot := top_point + Vector3(randf_range(-0.5, 0.5) * box.size.x, 0.0, randf_range(-0.4, 0.4) * box.size.z)
+				var spread := 0.15 if load_leverage else 0.5 # (with leverage: where it bends most)
+				var spot := top_point + Vector3(randf_range(-spread, spread) * box.size.x, 0.0, randf_range(-0.4, 0.4) * box.size.z)
 				_add_crack(spot, Vector3.DOWN)
 			return
 	_strain_time = -1.0
 	_emit_break(&"overload", top_point, total, [] as Array[RigidBody3D])
 	_clear_cracks()
+	if break_to_support and not support_cuts.is_empty():
+		_break_to_supports(support_cuts, top_point)
+		return
 	shatter(top_point, Vector3.DOWN * 2.0)
+
+
+## [member break_to_support]: cuts the mesh at [param cuts] (planes above
+## supports) and shatters only the part around [param spot].
+func _break_to_supports(cuts: Array, spot: Vector3) -> void:
+	var target: GAMSShatterableMesh3D = self
+	for plane: Plane in cuts:
+		var parts := target.slice(plane)
+		var next: GAMSShatterableMesh3D = null
+		for body in parts:
+			if not is_instance_valid(body):
+				continue
+			for c in body.get_children():
+				if c is GAMSShatterableMesh3D:
+					var centre: Vector3 = (c as GAMSShatterableMesh3D).global_transform * (c as GAMSShatterableMesh3D).mesh.get_aabb().get_center()
+					if plane.is_point_over(centre) == plane.is_point_over(spot):
+						next = c
+		if next == null:
+			return
+		target = next
+	target.shatter(spot, Vector3.DOWN * 2.0)
+
+## [member load_leverage]: [equivalent load in the middle (kg), top point
+## where it bends most], or [] if the mesh rests on nothing found (then the
+## plain total counts). The mesh is treated as a beam along its longest
+## horizontal side, lying on whatever is right under it.
+func _leverage_load(weights: Array) -> Array:
+	# The mesh as it is now (a cut leaves a shorter piece).
+	var shape_mesh := mesh if mesh != null else _source_mesh()
+	var aabb := shape_mesh.get_aabb()
+	var xf := global_transform
+	# The beam axis: the longer of the mesh's two sides that lie flattest.
+	var axes := [Vector3.RIGHT * aabb.size.x, Vector3.UP * aabb.size.y, Vector3.BACK * aabb.size.z]
+	var best := -1.0
+	var local_axis := Vector3.RIGHT
+	for a: Vector3 in axes:
+		var w := xf.basis * a
+		var flat := Vector2(w.x, w.z).length()
+		if absf(w.normalized().y) < 0.6 and flat > best:
+			best = flat
+			local_axis = a
+	if best <= 0.01:
+		return [] # standing upright: only the total counts
+	var world_axis := xf.basis * local_axis
+	var length := world_axis.length()
+	var dir := world_axis / length
+	# The underside: the face whose normal points down most.
+	var down_local := Vector3.ZERO
+	var lowest := INF
+	for n: Vector3 in [Vector3.UP, Vector3.DOWN, Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		if absf(n.dot(local_axis.normalized())) > 0.5:
+			continue
+		var wy := (xf.basis * n).normalized().y
+		if wy < lowest:
+			lowest = wy
+			down_local = n
+	var centre_local := aabb.get_center()
+	var half_extent := (aabb.size * 0.5 * down_local.abs())
+	var under_local := centre_local + down_local * (half_extent.x + half_extent.y + half_extent.z)
+	var start_local := under_local - local_axis * 0.5
+	var start := xf * start_local
+	# Supports: what is right under the mesh, sampled along its length.
+	const SAMPLES := 32
+	var space := get_world_3d().direct_space_state
+	var exclude: Array[RID] = []
+	if _static_body != null:
+		exclude.append(_static_body.get_rid())
+	if _rigid_body != null:
+		exclude.append(_rigid_body.get_rid())
+	var held := PackedByteArray()
+	held.resize(SAMPLES)
+	var any := false
+	for i in SAMPLES:
+		var at := xf * (start_local + local_axis * (float(i) + 0.5) / SAMPLES)
+		var ray := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.05, at + Vector3.DOWN * 0.12)
+		ray.exclude = exclude
+		var hit := space.intersect_ray(ray)
+		if not hit.is_empty():
+			var c: Object = hit["collider"]
+			if c is StaticBody3D or c is CSGShape3D or c is GridMap or (c is RigidBody3D and (c as RigidBody3D).freeze):
+				held[i] = 1
+				any = true
+	if not any:
+		return []
+	# Support groups as [from, to] along the beam (metres from its start).
+	var groups: Array[Vector2] = []
+	var i := 0
+	while i < SAMPLES:
+		if held[i] == 0:
+			i += 1
+			continue
+		var j := i
+		while j + 1 < SAMPLES and held[j + 1] == 1:
+			j += 1
+		groups.append(Vector2(length * float(i) / SAMPLES, length * float(j + 1) / SAMPLES))
+		i = j + 1
+	# Where each weight lies along the beam.
+	var loads: Array[Vector2] = [] # (position, kg)
+	for w: Array in weights:
+		var p: Vector3 = w[1]
+		loads.append(Vector2(clampf((p - start).dot(dir), 0.0, length), w[0]))
+	# Bending at a point y: in a span between two supports like a beam on two
+	# supports; on an end hanging over, like a diving board.
+	var bend_at := func(y: float) -> float:
+		var lo := -INF # inner edge of the support before y
+		var hi := INF # inner edge of the support after y
+		for g in groups:
+			if g.x <= y and y <= g.y:
+				return 0.0 # right on a support
+			if g.y < y:
+				lo = maxf(lo, g.y)
+			if g.x > y:
+				hi = minf(hi, g.x)
+		var m := 0.0
+		if lo > -INF and hi < INF:
+			var span := hi - lo
+			for l in loads:
+				if l.x <= lo or l.x >= hi:
+					continue
+				m += l.y * ((y - lo) * (hi - l.x) if y <= l.x else (l.x - lo) * (hi - y)) / span
+		elif lo > -INF: # overhang past the last support
+			for l in loads:
+				if l.x > y:
+					m += l.y * (l.x - y)
+		else: # overhang before the first support
+			for l in loads:
+				if l.x < y:
+					m += l.y * (y - l.x)
+		return m
+	var worst := 0.0
+	var worst_at := length * 0.5
+	var points: Array[float] = []
+	for l in loads:
+		points.append(l.x)
+	for g in groups: # (an overhang bends most at its support)
+		points.append(g.x - 0.001)
+		points.append(g.y + 0.001)
+	for y in points:
+		if y < 0.0 or y > length:
+			continue
+		var m: float = bend_at.call(y)
+		if m > worst:
+			worst = m
+			worst_at = y
+	# What max_load means: one weight in the middle of the longest span (or,
+	# with no span, of the whole length).
+	var ref := 0.0
+	for k in range(1, groups.size()):
+		ref = maxf(ref, groups[k].x - groups[k - 1].y)
+	if ref <= 0.0:
+		ref = length
+	var equivalent := worst / (ref * 0.25)
+	var thickness := 2.0 * (half_extent.x + half_extent.y + half_extent.z)
+	var spot := xf * (start_local + local_axis * (worst_at / length) - down_local * thickness)
+	# Where to cut for break_to_support: above the supports around the spot
+	# that gives way, where more supported plank lies beyond them.
+	var cuts: Array = []
+	var before := -1 # support group before the spot
+	var after := -1
+	for k in groups.size():
+		if groups[k].y < worst_at:
+			before = k
+		elif groups[k].x > worst_at and after < 0:
+			after = k
+	if before >= 0 and (before > 0 or after < 0):
+		var at := start + dir * ((groups[before].x + groups[before].y) * 0.5)
+		cuts.append(Plane(dir, at))
+	if after >= 0 and (after < groups.size() - 1 or before < 0):
+		var at := start + dir * ((groups[after].x + groups[after].y) * 0.5)
+		cuts.append(Plane(dir, at))
+	if groups.size() < 2:
+		cuts.clear() # one support: nothing else would hold the rest
+	return [equivalent, spot, cuts]
 
 #endregion
 
@@ -5866,6 +6976,10 @@ func _show_dent_mesh(materials := false) -> void:
 		materials = true
 	_dent.to_mesh(_dent_mesh)
 	mesh = _dent_mesh
+	# Rebuilding the surfaces in place drops the surface materials (the
+	# instance resizes its list to 0 surfaces and back): set them every time,
+	# or the cut faces lose theirs on the next dent.
+	materials = true
 	if materials:
 		var interior := interior_material if interior_material != null else _material_for_source(0)
 		var smap := _dent.get_output_surface_map()
@@ -6085,6 +7199,40 @@ func _update_preview() -> void:
 
 func _marker_size() -> float:
 	return clampf(_source_mesh().get_aabb().size.length() * 0.015, 0.02, 0.2)
+
+
+## Whether the piece outlines are shown (all meshes, see
+## [member debug_fracture_outlines]).
+static var outline_view_on := false
+var _outline_view: GAMSShatterOutlineView
+# Loose piece instance id -> Time.get_ticks_msec() when it leaves the mesh.
+var _release_at := {}
+
+
+## Runtime: shows or hides the piece outlines of every mesh with
+## [member debug_fracture_outlines].
+static func set_outline_view(on: bool) -> void:
+	outline_view_on = on
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree != null:
+		tree.call_group(ALL_GROUP, &"_update_outline_view")
+
+
+func _update_outline_view() -> void:
+	if Engine.is_editor_hint() or not is_inside_tree():
+		return
+	var wanted := outline_view_on and debug_fracture_outlines
+	if not wanted:
+		if _outline_view != null and is_instance_valid(_outline_view):
+			_outline_view.queue_free()
+		_outline_view = null
+		return
+	if _outline_view == null or not is_instance_valid(_outline_view):
+		# In the scene, not under the mesh: the mesh (and a loose part's body)
+		# is hidden or freed when it breaks.
+		_outline_view = GAMSShatterOutlineView.new(self)
+		var holder := get_tree().current_scene if get_tree().current_scene != null else get_parent()
+		holder.add_child.call_deferred(_outline_view)
 
 
 ## Runtime: turns the live support graph (chunk mode) on or off.
@@ -6393,8 +7541,10 @@ func _get_data(impact_local: Vector3) -> GAMSFractureData:
 	_join_task()
 	_sync_dent_geom()
 	if _base_geom != null:
-		# The shape changed (cut or partly broken): fracture what is left.
-		return _build(Vector3.INF)
+		# The shape changed (cut or partly broken): fracture what is left
+		# (worked out in the background already, see _start_refracture).
+		var ready := _take_refracture()
+		return ready if ready != null else _build(Vector3.INF)
 	if not _pending_cells.is_empty():
 		fracture_data = _data_from_pending()
 		_share_result(fracture_data)
@@ -6407,6 +7557,90 @@ func _get_data(impact_local: Vector3) -> GAMSFractureData:
 	fracture_data = _build(Vector3.INF)
 	_share_result(fracture_data)
 	return fracture_data
+
+
+# The fracture of the changed shape (after a cut, a hole, a partial
+# break), worked out on a worker thread while nothing happens, so the next
+# break does not have to compute it in its own frame (0.2 to 0.3 s on a
+# carved wall of 140 chunks).
+var _refrac_for: GAMSShatterGeometry
+var _refrac_key := ""
+var _refrac_task := -1
+var _refrac_out: Array = []
+
+
+func _refracture_key() -> String:
+	return "%d|%d|%.4f|%.4f|%.4f|%.4f|%d|%s|%.4f|%.4f" % [fragment_count, random_seed, interior_uv_scale,
+			fragment_count_variance, uniformity, impact_bias, int(repair_pieces), fracture_grain, impact_radius,
+			float(_geom_needs_repair)]
+
+
+func _wants_refracture() -> bool:
+	return precompute_on_ready and shatterable and not Engine.is_editor_hint() and _base_geom != null \
+			and not _is_shattered and (_uses_prefracture() or _breaks_whole_when_hit()) and not _is_pattern() and _dent == null \
+			and (_active_style == null or not _active_style.changes_fracture()) \
+			and _partial_task < 0 and _cut_task < 0 and _shown_repair_task < 0 and _chunk_data == null
+
+
+# A precisely breaking piece no bigger than one break: a hit (or blast)
+# shatters it as a whole, with a full fracture of its shape.
+func _breaks_whole_when_hit() -> bool:
+	if deformable or fracture_at_impact or _is_radial() or break_radius <= 0.0:
+		return false
+	var box := _base_geom.get_aabb() if _base_geom != null else (mesh.get_aabb() if mesh != null else AABB())
+	return box.size != Vector3.ZERO and box.size[box.size.max_axis_index()] <= break_radius * 2.0
+
+
+func _start_refracture() -> void:
+	var g := _base_geom
+	var repair := _geom_needs_repair
+	var region := _repair_region
+	var grain := fracture_grain
+	var count := fragment_count
+	var seed_value := random_seed
+	var uvs := interior_uv_scale
+	var bias := impact_bias
+	var rad := impact_radius
+	var cv := fragment_count_variance
+	var un := uniformity
+	var rp := repair_pieces
+	var out := []
+	_refrac_for = g
+	_refrac_key = _refracture_key()
+	_refrac_out = out
+	# (Touches nothing of this node: the node may be freed meanwhile.)
+	_refrac_task = WorkerThreadPool.add_task(func() -> void:
+		var geom := _repaired(g, region) if repair else g
+		var cells := GAMSFractureData.compute_cells_grained(geom, grain, count, seed_value, uvs, Vector3.INF, bias, rad, cv, un)
+		out.append(GAMSFractureData.prepare_cells(cells, rp)))
+
+
+func _drop_refracture() -> void:
+	if _refrac_task >= 0:
+		if WorkerThreadPool.is_task_completed(_refrac_task):
+			WorkerThreadPool.wait_for_task_completion(_refrac_task)
+		else:
+			_collect_later(_refrac_task)
+	_refrac_task = -1
+	_refrac_out = []
+	_refrac_for = null
+
+
+## The background fracture of the current shape, or null if there is none
+## for it (it is then built now). One still running is waited for.
+func _take_refracture() -> GAMSFractureData:
+	if _refrac_for == null or _refrac_for != _base_geom or _refrac_key != _refracture_key():
+		_drop_refracture()
+		return null
+	if _refrac_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_refrac_task)
+		_refrac_task = -1
+	var out := _refrac_out
+	_refrac_out = []
+	_refrac_for = null
+	if out.is_empty():
+		return null
+	return GAMSFractureData.from_prepared(_source_mesh(), out[0])
 
 
 func _share_result(data: GAMSFractureData) -> void:
@@ -6488,10 +7722,42 @@ static var inspector_shows_profile_values := false
 ## Settings that come from a linked profile are not stored in the scene (the
 ## profile is the source) and are hidden in the inspector (or read-only with
 ## "Show all"); the ones in [member profile_overrides] stay editable.
+## Fine-tuning settings the inspector hides unless [member show_all_settings]
+## is on (or they were changed from their default).
+const ADVANCED_SETTINGS := [
+	&"fragment_count_variance", &"random_seed", &"pattern_follows_original", &"interior_uv_scale",
+	&"crumble_overhang", &"repair_pieces", &"precompute_on_ready", &"prepare_pieces_on_ready",
+	&"use_piece_pool", &"pool_prewarm",
+	&"impact_bias", &"keep_local_breaks", &"anchor_paint_size", &"link_strength", &"link_wear",
+	&"piece_hit_points", &"strength_paint_factor", &"strength_paint_size", &"support_max_span",
+	&"impact_grace_time",
+	&"explosion_falloff_radius", &"impact_push_radius", &"random_spin",
+	&"fragments_inherit_layers", &"fragment_collision_layer", &"fragment_collision_mask",
+	&"impact_energy_per_hit_point", &"bullet_hole_texture", &"max_bullet_holes", &"crack_texture",
+	&"debris_impact_min_speed", &"break_sound_volume_db", &"sound_pitch_variance", &"effect_lifetime",
+	&"dent_resolution", &"springback_time", &"tear_radius",
+	&"rebar_offset", &"rebar_layers", &"rebar_slack", &"rebar_max_span", &"rebar_paint_size",
+	&"load_height", &"load_check_interval",
+	&"small_fragment_volume", &"small_fragment_lifetime", &"fade_out_time", &"lod_remove_volume",
+	&"fragment_visibility_range",
+	&"slice_separation", &"background_cut_triangles", &"cut_mark_width", &"cut_glow_time",
+	&"cut_mark_lifetime", &"cut_mark_texture",
+	&"min_refracture_volume",
+	&"rewind_max_time", &"rewind_speed",
+	&"navigation_rebake_delay", &"navigation_debris_min_height", &"navigation_debris_min_volume",
+	&"shared_variants", &"preview_spread",
+]
+
+
 func _validate_property(property: Dictionary) -> void:
+	var name := String(property["name"])
+	if not show_all_settings and ADVANCED_SETTINGS.has(StringName(name)) and get_script() != null:
+		var default: Variant = (get_script() as Script).get_property_default_value(StringName(name))
+		var value: Variant = get(StringName(name))
+		if typeof(value) == typeof(default) and value == default:
+			property["usage"] = int(property["usage"]) & ~PROPERTY_USAGE_EDITOR
 	if profile == null:
 		return
-	var name := String(property["name"])
 	var covered := profile.covers(StringName(name)) \
 			or (name.begins_with("surface_material_override/") and profile.covers(&"surface_overrides"))
 	if covered and not profile_overrides.has(name):
@@ -6540,4 +7806,11 @@ func _get_configuration_warnings() -> PackedStringArray:
 		w.append("The baked fracture belongs to a different mesh. Bake again.")
 	if anchor_mode == AnchorMode.ANCHOR_REGIONS and anchor_regions.is_empty() and support_check:
 		w.append("Anchor mode is Regions but no anchor region is painted: every part falls once it is cut.")
+	if break_to_support and not load_leverage:
+		w.append("Break to Support does nothing without Load Leverage (Load group).")
+	if (load_leverage or break_to_support) and max_load <= 0.0:
+		w.append("Load Leverage needs a Max Load above 0 (what the mesh carries in the middle).")
+	if not restorable and (restore_keeps_collision or restore_blocked != RestoreBlocked.BLOCKED_PASS_THROUGH \
+			or auto_restore_delay > 0.0 or restore_style == RestoreStyle.RESTORE_REWIND):
+		w.append("The Restore settings do nothing while Restorable is off.")
 	return w

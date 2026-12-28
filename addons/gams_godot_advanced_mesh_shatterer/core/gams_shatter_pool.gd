@@ -66,8 +66,10 @@ static func acquire() -> RigidBody3D:
 				own.add_child(mi)
 			return own
 	while not _free.is_empty():
-		var b: RigidBody3D = _free.pop_back()
-		if is_instance_valid(b):
+		# (A kept piece can be gone: freed with its scene, e.g. a level change.)
+		var v: Variant = _free.pop_back()
+		if is_instance_valid(v) and not (v as Node).is_queued_for_deletion():
+			var b := v as RigidBody3D
 			b.remove_meta(IN_POOL_META)
 			if b.get_parent() != null:
 				b.get_parent().remove_child(b)
@@ -85,6 +87,8 @@ static func release(body: RigidBody3D) -> bool:
 		return false
 	if body.has_meta(IN_POOL_META):
 		return true
+	if body.is_queued_for_deletion():
+		return true # going anyway (its scene is being freed): keeping it would leave a dead entry
 	GAMSShatterableMesh3D._active_fragments.erase(body)
 	if custom_release.is_valid():
 		body.set_meta(GEN_META, int(body.get_meta(GEN_META, 0)) + 1)

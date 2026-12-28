@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_a4yip"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_fio2a"]
+friction = 0.5
+bounce = 0.1
+
+[resource]
+script = ExtResource("1_a4yip")
+includes_mesh = false
+fragment_count = 6
+uniformity = 0.8
+explosion_speed = 1.5
+random_spin = 2.0
+density = 780.0
+fragment_physics_material = SubResource("PhysicsMaterial_fio2a")
+hit_points = 8.0
+blunt_multiplier = 0.25
+sharp_multiplier = 0.1
+piercing_multiplier = 0.5
+impact_multiplier = 0.2
+piercing_resistance = 3.0
+bullet_holes = true
+bullet_hole_size = 0.05
+bullet_hole_color = Color(0.85, 0.85, 0.9, 0.9)
+effect_material = 4
+deformable = true
+cut_resistance = 9.0
+cut_marks = true
+cut_glow_energy = 6.0

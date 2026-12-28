@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_85dh2"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_hxt2v"]
+friction = 0.9
+bounce = 0.05
+
+[resource]
+script = ExtResource("1_85dh2")
+includes_mesh = false
+fragment_count = 18
+fragment_count_variance = 0.2
+uniformity = 0.5
+explosion_speed = 2.5
+density = 250.0
+fragment_physics_material = SubResource("PhysicsMaterial_hxt2v")
+hit_points = 3.0
+piercing_multiplier = 0.7
+bullet_holes = true
+bullet_hole_color = Color(0.25, 0.24, 0.22, 0.9)
+effect_material = 1
+cut_resistance = 6.0

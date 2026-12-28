@@ -20,8 +20,12 @@ const SAVE_PATH := "user://mesh_shatterer_demo_state.res"
 ## Width of the swing in front of the player.
 @export var sword_width := 3.0
 @export var slash_duration := 0.18
-## Speed given to cut-off parts in the swing direction.
+## Speed given to cut-off parts in the swing direction (negative: against
+## it, towards the player).
 @export var slash_push := 3.0
+## Parts cut off stay in place (until something disturbs them) instead of
+## falling; meshes can overrule it (cut_parts_rest).
+@export var cut_parts_rest := false
 ## How sharp the blade is. It cuts meshes whose cut_resistance is at most
 ## this value; harder ones are only hit like with a club. Q / R change it.
 @export_range(0.0, 10.0, 0.5) var blade_sharpness := 5.0
@@ -138,6 +142,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_R:
 				blade_sharpness = minf(10.0, blade_sharpness + 1.0)
 				_update_sword_info()
+			KEY_1:
+				slash_push = maxf(-10.0, slash_push - 1.0)
+				_update_sword_info()
+			KEY_2:
+				slash_push = minf(10.0, slash_push + 1.0)
+				_update_sword_info()
+			KEY_3:
+				cut_parts_rest = not cut_parts_rest
+				_update_sword_info()
 			KEY_K:
 				# (Not F5/F9: the Godot editor uses those keys while the game runs.)
 				var state := GAMSShatterSaveState.new()
@@ -154,6 +167,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_N:
 				# Show the navigation mesh (it is rebaked when walls break).
 				get_tree().current_scene.call("toggle_navmesh_view")
+			KEY_U:
+				# Crumbling meshes: does what is left feel gravity?
+				for n in get_tree().get_nodes_in_group(GAMSShatterableMesh3D.ALL_GROUP):
+					var m := n as GAMSShatterableMesh3D
+					if m != null and m.crack_hold_time > 0.0:
+						m.crumble_gravity = not m.crumble_gravity
+			KEY_O:
+				# Outlines of the pieces (meshes with debug_fracture_outlines).
+				GAMSShatterableMesh3D.set_outline_view(not GAMSShatterableMesh3D.outline_view_on)
 			KEY_H:
 				# Show which pieces hold which (walls that break in chunks).
 				_support_view = not _support_view
@@ -335,8 +357,8 @@ func _build_sword() -> void:
 func _update_sword_info() -> void:
 	var label := get_tree().current_scene.get_node_or_null("HUD/StatusPanel/Lines/SwordInfo") as Label
 	if label != null:
-		label.text = "Sword sharpness %.0f (cuts cut resistance up to %.0f), %s    Ammo: %s, strength %.0f, style %s" % [
-				blade_sharpness, blade_sharpness, "carves %.2f m deep" % carve_depth if _carve else "cuts through",
+		label.text = "Sword sharpness %.0f (cuts cut resistance up to %.0f), %s, push %.0f m/s%s    Ammo: %s, strength %.0f, style %s" % [
+				blade_sharpness, blade_sharpness, "carves %.2f m deep" % carve_depth if _carve else "cuts through", slash_push, ", parts stay" if cut_parts_rest else "",
 				"explosive" if _explosive_ammo else ("heavy" if _heavy_ammo else "normal"), heavy_bullet_strength if _heavy_ammo else bullet_strength,
 				String(AMMO_STYLES[_ammo_style]) if AMMO_STYLES[_ammo_style] != &"" else "mesh default"]
 
@@ -396,6 +418,7 @@ func _cut() -> void:
 			target.strike(plane, rh["position"], blade_sharpness, -sweep * slash_push, blunt_damage,
 					forward, carve_depth, minf(sword_width, 0.8), carve_width)
 			continue
-		target.strike(plane, point, blade_sharpness, -sweep * slash_push, blunt_damage)
+		target.strike(plane, point, blade_sharpness, -sweep * slash_push, blunt_damage,
+				Vector3.ZERO, INF, 1.0, 0.03, cut_parts_rest)
 
 #endregion

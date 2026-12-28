@@ -110,6 +110,11 @@ func _physics_process(_delta: float) -> bool:
 					c.free()
 			root.add_child(_scene)
 			current_scene = _scene
+			# The breaching walker (T84) shoots its wall all the time; its
+			# pieces would push older ones out of the piece budget.
+			var breacher := _scene.find_child("BreachWalker", true, false)
+			if breacher != null:
+				breacher.process_mode = Node.PROCESS_MODE_DISABLED
 		20:
 			for n in _scene.get_tree().get_nodes_in_group(GAMSShatterableMesh3D.ALL_GROUP):
 				var sm := n as GAMSShatterableMesh3D
@@ -181,7 +186,7 @@ func _physics_process(_delta: float) -> bool:
 				if not is_instance_valid(b) or (b as Node).is_queued_for_deletion() or (b as Node).has_meta(&"ms_fading"):
 					return false
 				var o: Variant = (b as Node).get_meta(&"ms_owner", null)
-				return not (is_instance_valid(o) and (o as Node).name in ["DropBall", "BreachWall"])).size()
+				return not (is_instance_valid(o) and (o as Node).name in ["DropBall"])).size()
 			_check(left == 0, "after loading, G (restore) brings every piece home (%d left)" % left)
 			# Door frame: with the left post gone, the lintel above the gap must fall.
 			var door: GAMSShatterableMesh3D = _t("Targets/DoorFrame")
@@ -273,7 +278,7 @@ func _physics_process(_delta: float) -> bool:
 			_check(not hdoor.is_shattered() and hdoor.get_children().filter(func(n: Node) -> bool:
 					return n is GAMSShatterHinge and (n as GAMSShatterHinge).is_attached()).is_empty(), "hinges: shot hinges tear off, the door stays whole")
 			# Blast wave: light boxes fly, heavy ones barely move.
-			GAMSShatterableMesh3D.explode_at(_scene, Vector3(9.0, 0.2, -18.4), 1.0, 3.0, 8.0)
+			GAMSShatterableMesh3D.explode_at(_scene, (_t("ShockBox0") as Node3D).global_position + Vector3(-0.4, 0.05, 0.6), 1.0, 3.0, 8.0)
 			var v_light := (_t("ShockBox0") as RigidBody3D).linear_velocity.length()
 			var v_heavy := (_t("ShockBox3") as RigidBody3D).linear_velocity.length()
 			_check(v_light > 3.0 * v_heavy and v_light > 2.0, "blast wave: a 2 kg box flies (%.1f m/s), a 10 kg one less (%.1f m/s)" % [v_light, v_heavy])
@@ -413,11 +418,27 @@ func _physics_process(_delta: float) -> bool:
 			_rubber_dent = _max_offset(rubber)
 			_check(_scene.find_children("*", "AudioStreamPlayer3D", false, false).size() > players_before,
 					"sounds: the dent plays the assigned dent sound")
-			# Load: four 25 kg weights on the 120 kg plank are fine.
+			# Load: four 25 kg weights on the 120 kg plank are fine (plain total
+			# here; the demo plank weighs by position, tested below).
 			var plank: GAMSShatterableMesh3D = _t("Targets/Plank")
+			plank.load_leverage = false
 			for i in 4:
 				var w: RigidBody3D = _t("Weight%d" % i)
 				w.global_position = plank.global_position + Vector3(-0.9 + i * 0.6, 0.3, 0)
+			# By position: 75 kg near a support of the 60 kg plank hold; 100 kg
+			# at the free end of the diving board (250 kg) break it.
+			var weak_plank: GAMSShatterableMesh3D = _t("Targets/PlankWeak")
+			var board_dive: GAMSShatterableMesh3D = _t("Targets/DivingBoard")
+			for i in 3:
+				var w: RigidBody3D = (_t("Weight0") as RigidBody3D).duplicate()
+				w.name = "LeverWeight%d" % i
+				_scene.add_child(w)
+				w.global_position = weak_plank.global_position + Vector3(1.2, 0.3 + i * 0.42, 0)
+			for i in 4:
+				var w: RigidBody3D = (_t("Weight0") as RigidBody3D).duplicate()
+				w.name = "DiveWeight%d" % i
+				_scene.add_child(w)
+				w.global_position = board_dive.global_position + Vector3(1.6, 0.3 + i * 0.42, 0)
 			# Rewind of a cut and then broken glass pane.
 			var glass: GAMSShatterableMesh3D = _t("Targets/GlassPane")
 			glass.restore_style = GAMSShatterableMesh3D.RestoreStyle.RESTORE_REWIND
@@ -452,6 +473,9 @@ func _physics_process(_delta: float) -> bool:
 			var plank: GAMSShatterableMesh3D = _t("Targets/Plank")
 			_check(not plank.is_shattered() and plank.get_current_load() > 90.0,
 					"load: the plank carries 100 kg (%.0f kg)" % plank.get_current_load())
+			var weak_plank: GAMSShatterableMesh3D = _t("Targets/PlankWeak")
+			_check(not weak_plank.is_shattered() and weak_plank.get_current_load() < 60.0,
+					"load by position: 75 kg near a support don't break the 60 kg plank (%.0f kg felt)" % weak_plank.get_current_load())
 			var extra := RigidBody3D.new()
 			var col := CollisionShape3D.new()
 			var box := BoxShape3D.new()
@@ -476,6 +500,25 @@ func _physics_process(_delta: float) -> bool:
 					for d in b.find_children("*", "Decal", false, false):
 						glow = (d as Decal).emission_energy
 			_check(glow >= 0.0 and glow < 7.0, "laser cut: the glow cools down (%.1f)" % glow)
+			# 150 kg in the left span of the plank on three supports: it breaks
+			# only up to the middle support (break_to_support). (After the laser
+			# check: its many pieces would push the oldest ones out.)
+			var three: GAMSShatterableMesh3D = _t("Targets/LongPlank3")
+			var span_block := RigidBody3D.new()
+			span_block.name = "HeavyBlock"
+			span_block.mass = 150.0
+			var block_col := CollisionShape3D.new()
+			var block_shape := BoxShape3D.new()
+			block_shape.size = Vector3(0.4, 0.3, 0.4)
+			block_col.shape = block_shape
+			span_block.add_child(block_col)
+			_scene.add_child(span_block)
+			span_block.global_position = three.global_transform * Vector3(-2.0, 0.25, 0)
+			# A weight on the pressure plate sets off the barrel behind it.
+			var plate_weight := (_t("Weight0") as RigidBody3D).duplicate() as RigidBody3D
+			plate_weight.name = "PlateWeight"
+			_scene.add_child(plate_weight)
+			plate_weight.global_position = (_t("Targets/PressurePlate") as Node3D).global_position + Vector3(0, 0.4, 0)
 			var far := 0
 			var frozen := 0
 			for b: Variant in GAMSShatterableMesh3D._active_fragments:
@@ -662,20 +705,35 @@ func _physics_process(_delta: float) -> bool:
 				mw.hit(mw.global_position + Vector3(-0.66 + k * 0.06, -0.55, 0.15), Vector3(0, 0, -10), 2.0)
 			var big := mw._chunk_nodes.filter(func(c: Variant) -> bool: return c != null).size()
 			_check(small >= 55 and big < 40, "link strength: a small hole holds (%d left), a big one makes the wall sag in (%d left)" % [small, big])
-		1150:
-			var mc: GAMSShatterableMesh3D = _t("Targets/MorphCube")
-			_check(mc.mesh is SphereMesh and not mc.is_shattered() and mc.visible,
-					"morph: the pieces became a whole sphere")
-			_check(mc.shatter().size() > 4, "morph: the sphere breaks again")
 		1200:
 			_check(_glass_merged, "rewind: the glass fragments merge back into the cut pane before the cut heals")
 			_check(not (_t("Targets/GlassPane") as GAMSShatterableMesh3D).is_shattered(), "rewind: the cut and broken glass pane is whole again")
 			_check((_t("Targets/Plank") as GAMSShatterableMesh3D).is_shattered(), "load: 130 kg break the plank after the delay")
+			_check((_t("Targets/DivingBoard") as GAMSShatterableMesh3D).is_shattered(),
+					"load by position: 100 kg on the free end break the diving board")
+			var three: GAMSShatterableMesh3D = _t("Targets/LongPlank3")
+			var whole_span := _scene.get_tree().root.find_children("*", "GAMSShatterableMesh3D", true, false).filter(
+					func(p: GAMSShatterableMesh3D) -> bool: return p != three and p._restore_root == three and p.is_visible_in_tree() \
+							and not p.is_shattered() and p.mesh.get_aabb().size.x > 4.0 and p.global_position.y > 0.9)
+			_check(three.is_shattered() and whole_span.size() == 1,
+					"break to support: the overloaded span breaks, the other one stays whole on its supports")
+			_check((_t("Targets/PlateBarrel") as GAMSShatterableMesh3D).is_shattered(),
+					"pressure plate: a weight on the plate blows up the barrel")
 			var blk2: GAMSShatterableMesh3D = _t("Targets/CarveBlock")
 			_check(_notch_rewind_seen and not blk2._is_damaged(), "rewind: the notches heal step by step and the block is whole again")
 			var hanging := GAMSShatterableMesh3D._active_fragments.filter(func(b: Variant) -> bool:
 					return is_instance_valid(b) and (b as Node).get_node_or_null("RebarPin") != null).size()
 			_check(hanging == 0, "rebar: without standing concrete the rods fall and hold nothing (%d hang)" % hanging)
-			print("%d checks, %d failed" % [_checks, _failures])
-			quit(1 if _failures > 0 else 0)
+	# The morph first works out its pieces in the background (a fraction of
+	# a second, many frames here): check it once it is done.
+	if _frame >= 1200:
+		var mc: GAMSShatterableMesh3D = _t("Targets/MorphCube")
+		if (mc.get_node("Morph") as GAMSShatterMorph).is_morphing() and _frame < 1600:
+			return false
+		_check(mc.mesh is SphereMesh and not mc.is_shattered() and mc.visible,
+				"morph: the pieces became a whole sphere")
+		_check(mc.shatter().size() > 4, "morph: the sphere breaks again")
+		print("%d checks, %d failed" % [_checks, _failures])
+		quit(1 if _failures > 0 else 0)
+		return true
 	return false

@@ -14,9 +14,47 @@ func _enter_tree() -> void:
 	_build_procedural_meshes()
 	if not Engine.is_editor_hint():
 		_build_blast_tests()
+		_build_cut_push_tests()
+		_build_collapse_bridge()
 		_build_bridge_test()
 		_build_breach_test()
+		_build_repair_tests()
+		_build_planks()
+		_build_pressure_plate()
+		_build_precise_arch()
+		_set_up_morph_cube()
 		_open_yard_b()
+		_allow_outlines.call_deferred()
+
+
+## T29: the pieces first become their part of the sphere where they lie,
+## then fly home (set here so the scene file stays as it is).
+func _set_up_morph_cube() -> void:
+	var morph := get_node_or_null("Targets/MorphCube/Morph")
+	if morph != null:
+		morph.set(&"morph_when", GAMSShatterMorph.MorphWhen.MORPH_BEFORE_FLYING)
+
+
+## A copy of the arch (T6) that breaks and is cut as a whole mesh instead
+## of in prepared blocks: a cut leaves two clean parts, no loose splinters.
+func _build_precise_arch() -> void:
+	var arch := get_node_or_null("Targets/Arch") as GAMSShatterableMesh3D
+	if arch == null or has_node("Targets/ArchPrecise"):
+		return
+	var copy := arch.duplicate() as GAMSShatterableMesh3D
+	copy.name = "ArchPrecise"
+	copy.mesh = arch.mesh
+	var keep := copy.profile_overrides.duplicate()
+	keep.append_array(["partial_mode", "fragment_shatter_depth"])
+	copy.profile_overrides = keep
+	copy.partial_mode = GAMSShatterableMesh3D.PartialMode.PARTIAL_PRECISE
+	# Parts that fell off (the arch without its feet) can be broken further,
+	# as T6's falling blocks can; big parts keep breaking (see the docs).
+	copy.fragment_shatter_depth = 1
+	copy.position = arch.position + Vector3(0, 0, 3.5)
+	copy.set_meta(&"demo_title", "Arch, precise (no blocks)")
+	copy.set_meta(&"demo_hint", "same arch as T6, but cut and broken as one mesh: a cut leaves two clean parts")
+	arch.get_parent().add_child(copy)
 
 
 ## Yard B (behind grey wall B) gets a narrow back exit: the long way round.
@@ -59,7 +97,7 @@ func _build_blast_tests() -> void:
 	var row := Node3D.new()
 	row.name = "BlastTests"
 	targets.add_child(row)
-	row.position = Vector3(6, 0, 27.5)
+	row.position = Vector3(-16, 0, 29)
 	var kinds := [
 		[-8.0, "Blast vs strong implosion (-8)", "F: explosive ammo, E: grenade; it still implodes", Color(0.35, 0.45, 0.9)],
 		[-3.0, "Blast vs weak implosion (-3)", "near the blast pieces fly off, the rest implodes", Color(0.45, 0.7, 0.95)],
@@ -87,6 +125,561 @@ func _build_blast_tests() -> void:
 		m.position = Vector3(-k * 4.0, 0.6, 0) # left to right as seen from the start
 
 
+## The plank zone (just south of the start): every plank that weighs by
+## where the weight lies (load_leverage), each with weights in front of it
+## (25 kg and 50 kg; T picks them up). Rows from the start:
+##   T76 (120 kg), T102 weak (60 kg), T103 strong (250 kg)
+##   T104 diving board, T105 on the floor, T106 two supports side by side
+##   T107 long on two supports, T109 turned
+##   T108 long on three supports, T110 tilted
+## max_load is what a plank carries in the middle of a span. T76 comes from
+## the scene file and is moved here; the rest is built. Game only.
+func _build_planks() -> void:
+	var targets := get_node_or_null("Targets")
+	var plank := get_node_or_null("Targets/Plank") as GAMSShatterableMesh3D
+	if targets == null or plank == null or targets.has_node("PlankZone"):
+		return
+	var zone := Node3D.new()
+	zone.name = "PlankZone"
+	targets.add_child(zone)
+	zone.position = Vector3(-8, 0, 7)
+	var origin := zone.position
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.5, 0.5, 0.52)
+	var support := func(pos: Vector3, height: float) -> void:
+		var sb := StaticBody3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(0.5, height, 0.8)
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		sb.add_child(col)
+		var look := BoxMesh.new()
+		look.size = shape.size
+		look.material = stone
+		var mi := MeshInstance3D.new()
+		mi.mesh = look
+		sb.add_child(mi)
+		zone.add_child(sb)
+		sb.position = pos + Vector3(0, height * 0.5, 0)
+	# Weights: 25 kg (the scene's) and 50 kg (bigger) boxes.
+	var template := get_node_or_null("Weight0") as RigidBody3D
+	var weight_count := [0]
+	var weight := func(pos: Vector3, kg: float) -> void:
+		if template == null:
+			return
+		var w := template.duplicate() as RigidBody3D
+		w.name = "PlankWeight%d" % weight_count[0]
+		weight_count[0] += 1
+		w.mass = kg
+		if kg > 30.0:
+			var size := Vector3.ONE * 0.5
+			var look := w.get_node("Mesh") as MeshInstance3D
+			var box := (look.mesh as BoxMesh).duplicate() as BoxMesh
+			box.size = size
+			look.mesh = box
+			var shape := BoxShape3D.new()
+			shape.size = size
+			(w.get_node("Collision") as CollisionShape3D).shape = shape
+		add_child(w)
+		w.position = origin + pos + Vector3(0, 0.25, 0)
+	var weights_for := func(at: Vector3) -> void:
+		# Two 25 kg and one 50 kg in front (towards the start) of a plank.
+		weight.call(at + Vector3(-0.8, 0, -1.4), 25.0)
+		weight.call(at + Vector3(-0.2, 0, -1.4), 25.0)
+		weight.call(at + Vector3(0.6, 0, -1.4), 50.0)
+	var make := func(plank_name: String, length: float, pos: Vector3, basis: Basis, load_kg: float, title: String, hint: String) -> void:
+		var m := plank.duplicate() as GAMSShatterableMesh3D
+		m.name = plank_name
+		m.profile_overrides = PackedStringArray(["max_load", "load_leverage", "break_to_support", "mesh"])
+		var box: BoxMesh = (plank.mesh as BoxMesh).duplicate() if plank.mesh is BoxMesh else BoxMesh.new()
+		box.size = Vector3(length, 0.12, 0.7)
+		m.mesh = box
+		if length > 5.0:
+			m.fragment_count = 24
+		m.max_load = load_kg
+		m.load_leverage = true
+		m.set_meta(&"demo_title", title)
+		m.set_meta(&"demo_hint", hint)
+		targets.add_child(m)
+		m.global_transform = Transform3D(basis, origin + pos)
+	# Row 1 (z 0): T76 itself, a weak and a strong one.
+	plank.profile_overrides = PackedStringArray(["load_leverage"])
+	plank.load_leverage = true
+	plank.set_meta(&"demo_title", "Plank (carries 120 kg in the middle)")
+	plank.set_meta(&"demo_hint", "more near the supports; you weigh 80 kg; T carries the weights onto it")
+	plank.position = origin + Vector3(0, 1.06, 0)
+	var sl := get_node_or_null("Targets/PlankSupportL") as Node3D
+	var sr := get_node_or_null("Targets/PlankSupportR") as Node3D
+	if sl != null and sr != null:
+		sl.position = origin + Vector3(-1.45, 0.5, 0)
+		sr.position = origin + Vector3(1.45, 0.5, 0)
+	for k in 4:
+		var w := get_node_or_null("Weight%d" % k) as Node3D
+		if w != null:
+			w.position = origin + Vector3(-1.2 + k * 0.8, 0.2, -1.8)
+	var label := get_node_or_null("WeightsLabel") as Node3D
+	if label != null:
+		label.position = origin + Vector3(0, 0.75, -1.8)
+	for side in [-1.0, 1.0]:
+		support.call(Vector3(6 + side * 1.45, 0, 0), 1.0)
+		support.call(Vector3(12 + side * 1.45, 0, 0), 1.0)
+	make.call("PlankWeak", 3.4, Vector3(6, 1.06, 0), Basis(), 60.0, "Weak plank (60 kg in the middle)",
+			"in the middle it gives way under you (80 kg), near a support it holds you")
+	make.call("PlankStrong", 3.4, Vector3(12, 1.06, 0), Basis(), 250.0, "Strong plank (250 kg in the middle)",
+			"holds you and the weights; hits weaken it")
+	weights_for.call(Vector3(6, 0, 0))
+	weights_for.call(Vector3(12, 0, 0))
+	# Row 2 (z 3.5): diving board, on the floor, two supports side by side.
+	support.call(Vector3(-1.45, 0, 3.5), 1.0)
+	make.call("DivingBoard", 3.4, Vector3(0, 1.06, 3.5), Basis(), 250.0, "Diving board (one support)",
+			"the free end is the weak spot: you at the tip nearly break it, 100 kg there do")
+	make.call("PlankOnFloor", 3.4, Vector3(6, 0.06, 3.5), Basis(), 120.0, "Plank on the floor",
+			"held all along: no weight breaks it")
+	support.call(Vector3(11.75, 0, 3.5), 1.0)
+	support.call(Vector3(12.25, 0, 3.5), 1.0)
+	make.call("PlankTwinSupports", 3.4, Vector3(12, 1.06, 3.5), Basis(), 120.0, "Two supports side by side",
+			"like one support: both ends hang over and are the weak spots")
+	for x in [0.0, 6.0, 12.0]:
+		weights_for.call(Vector3(x, 0, 3.5))
+	# Row 3 (z 7): long on two supports; turned (lies along z) to its right.
+	support.call(Vector3(0, 0, 7), 1.0)
+	support.call(Vector3(8, 0, 7), 1.0)
+	make.call("LongPlank2", 8.5, Vector3(4, 1.06, 7), Basis(), 120.0, "Long plank, two supports",
+			"120 kg in the middle of its 7.5 m span; near a support far more")
+	weights_for.call(Vector3(2, 0, 7))
+	weights_for.call(Vector3(6, 0, 7))
+	support.call(Vector3(13, 0, 5.55), 1.0)
+	support.call(Vector3(13, 0, 8.45), 1.0)
+	make.call("PlankTurned", 3.4, Vector3(13, 1.06, 7), Basis(Vector3.UP, PI * 0.5), 120.0, "Turned plank",
+			"lies along the other axis: same 120 kg in the middle")
+	weight.call(Vector3(11.4, 0, 6.4), 25.0)
+	weight.call(Vector3(11.4, 0, 7.0), 25.0)
+	weight.call(Vector3(11.4, 0, 7.7), 50.0)
+	# Row 4 (z 10.5): long on three supports; tilted to its right.
+	support.call(Vector3(0, 0, 10.5), 1.0)
+	support.call(Vector3(4, 0, 10.5), 1.0)
+	support.call(Vector3(8, 0, 10.5), 1.0)
+	make.call("LongPlank3", 8.5, Vector3(4, 1.06, 10.5), Basis(), 120.0, "Long plank, three supports",
+			"two spans: 120 kg in the middle of each; on the middle support it holds anything")
+	var three := targets.get_node("LongPlank3") as GAMSShatterableMesh3D
+	three.profile_overrides.append("break_to_support")
+	three.break_to_support = true
+	three.set_meta(&"demo_hint", "two spans: 120 kg in the middle of each; it breaks only up to the middle support, the other span stays")
+	weights_for.call(Vector3(2, 0, 10.5))
+	weights_for.call(Vector3(6, 0, 10.5))
+	support.call(Vector3(11.55, 0, 10.5), 0.6)
+	support.call(Vector3(14.45, 0, 10.5), 1.2)
+	make.call("PlankTilted", 3.4, Vector3(13, 0.96, 10.5), Basis(Vector3.BACK, atan2(0.6, 2.9)), 120.0, "Tilted plank",
+			"one support higher: still 120 kg in the middle")
+	weights_for.call(Vector3(13, 0, 10.5))
+
+
+## A barrel that explodes when something steps on the pressure plate in
+## front of it (you, or a weight put on it). The plate clicks down, the
+## barrel blows up after a short fuse (damaging what is close by), puts
+## itself back together and the plate arms again. Built here, game only.
+func _build_pressure_plate() -> void:
+	var targets := get_node_or_null("Targets")
+	if targets == null or targets.has_node("PlateBarrel"):
+		return
+	var at := Vector3(5, 0, -2.5)
+	# The barrel.
+	var barrel := GAMSShatterableMesh3D.new()
+	barrel.name = "PlateBarrel"
+	var look := CylinderMesh.new()
+	look.top_radius = 0.4
+	look.bottom_radius = 0.4
+	look.height = 1.1
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.75, 0.12, 0.08)
+	red.metallic = 0.4
+	red.roughness = 0.5
+	look.material = red
+	barrel.mesh = look
+	barrel.fragment_count = 22
+	barrel.explosion_speed = 9.0
+	barrel.density = 400.0
+	barrel.restorable = true
+	barrel.auto_restore_delay = 4.0
+	barrel.set_meta(&"demo_title", "Explosive barrel (pressure plate)")
+	barrel.set_meta(&"demo_hint", "step on the plate (or put a weight on it): it clicks, the barrel blows up")
+	targets.add_child(barrel)
+	barrel.position = at + Vector3(0, 0.55, 0)
+	# The plate: a flat slab in a frame, 2.5 m in front (towards the start).
+	var plate_at := at + Vector3(0, 0, 3.0)
+	var frame_look := BoxMesh.new()
+	frame_look.size = Vector3(1.3, 0.04, 1.3)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.18, 0.18, 0.2)
+	frame_look.material = dark
+	var frame_mi := MeshInstance3D.new()
+	frame_mi.mesh = frame_look
+	targets.add_child(frame_mi)
+	frame_mi.position = plate_at + Vector3(0, 0.02, 0)
+	var slab_look := BoxMesh.new()
+	slab_look.size = Vector3(1.0, 0.06, 1.0)
+	var slab_mat := StandardMaterial3D.new()
+	slab_mat.albedo_color = Color(0.85, 0.65, 0.1)
+	slab_mat.emission_enabled = true
+	slab_mat.emission = Color(1, 0.6, 0.0)
+	slab_mat.emission_energy_multiplier = 0.4
+	slab_look.material = slab_mat
+	var slab := MeshInstance3D.new()
+	slab.name = "PressurePlate"
+	slab.mesh = slab_look
+	targets.add_child(slab)
+	var up_y := plate_at.y + 0.07
+	slab.position = Vector3(plate_at.x, up_y, plate_at.z)
+	var area := Area3D.new()
+	area.name = "PressurePlateArea"
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.0, 0.5, 1.0)
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	area.add_child(col)
+	targets.add_child(area)
+	area.position = plate_at + Vector3(0, 0.3, 0)
+	var armed := [true]
+	var set_look := func(pressed: bool, live: bool) -> void:
+		slab.position.y = up_y - (0.04 if pressed else 0.0)
+		slab_mat.albedo_color = Color(0.9, 0.15, 0.1) if live else Color(0.85, 0.65, 0.1)
+		slab_mat.emission = Color(1, 0.1, 0.0) if live else Color(1, 0.6, 0.0)
+		slab_mat.emission_energy_multiplier = 2.0 if live else (0.4 if armed[0] else 0.0)
+	var counts := func(body: Node) -> bool:
+		# You, walkers, or a loose thing heavy enough (not barrel pieces).
+		if body is CharacterBody3D:
+			return true
+		var rb := body as RigidBody3D
+		return rb != null and rb.mass >= 10.0 and not rb.has_meta(&"ms_fragment")
+	var explode := func() -> void:
+		if not is_instance_valid(barrel) or barrel.is_shattered():
+			return
+		var p := barrel.global_position
+		var fx := GAMSShatterEffects.create(GAMSShatterEffects.EffectMaterial.STONE, &"shatter", 20.0)
+		if fx != null:
+			add_child(fx)
+			fx.global_position = p
+		barrel.shatter(p, Vector3.ZERO)
+		GAMSShatterableMesh3D.explode_at(self, p, 2.5, 3.0, 9.0)
+	area.body_entered.connect(func(body: Node) -> void:
+		if not counts.call(body):
+			return
+		if not armed[0] or barrel.is_shattered():
+			set_look.call(true, false)
+			return
+		armed[0] = false
+		set_look.call(true, true)
+		get_tree().create_timer(0.6).timeout.connect(explode))
+	area.body_exited.connect(func(_body: Node) -> void:
+		var still := area.get_overlapping_bodies().filter(func(b: Node) -> bool: return counts.call(b))
+		if still.is_empty():
+			set_look.call(false, false))
+	barrel.restored.connect(func() -> void:
+		armed[0] = true
+		var on := area.get_overlapping_bodies().filter(func(b: Node) -> bool: return counts.call(b))
+		set_look.call(not on.is_empty(), false))
+
+
+## Repair tests: two crates on moving carts (the pieces come home to where
+## the cart is now, rewound or flown back) and six boxes in pens whose walls
+## come up right after the break and go down again later (what the pieces do
+## with a wall in their way: through, wait, over). Built here, game only.
+func _build_repair_tests() -> void:
+	var targets := get_node_or_null("Targets")
+	if targets == null or targets.has_node("RepairTests"):
+		return
+	var area := Node3D.new()
+	area.name = "RepairTests"
+	targets.add_child(area)
+	area.position = Vector3(-38, 0, 33)
+	# Carts: drive 6 m back and forth (an AnimatableBody3D carries the crate).
+	var carts := [
+		["RewindCart", GAMSShatterableMesh3D.RestoreStyle.RESTORE_REWIND, "Rewind on a moving cart", Color(0.9, 0.75, 0.3)],
+		["FlyBackCart", GAMSShatterableMesh3D.RestoreStyle.RESTORE_FLY_BACK, "Fly back onto a moving cart", Color(0.4, 0.75, 0.9)],
+	]
+	for k in carts.size():
+		var info: Array = carts[k]
+		var cart := AnimatableBody3D.new()
+		cart.name = String(info[0]) + "Body"
+		var deck := BoxShape3D.new()
+		deck.size = Vector3(1.6, 0.2, 1.2)
+		var col := CollisionShape3D.new()
+		col.shape = deck
+		cart.add_child(col)
+		var look := BoxMesh.new()
+		look.size = deck.size
+		var grey := StandardMaterial3D.new()
+		grey.albedo_color = Color(0.3, 0.3, 0.33)
+		look.material = grey
+		var mi := MeshInstance3D.new()
+		mi.mesh = look
+		cart.add_child(mi)
+		area.add_child(cart)
+		cart.position = Vector3(0, 0.1, k * 5.0)
+		var m := GAMSShatterableMesh3D.new()
+		m.name = info[0]
+		var box := BoxMesh.new()
+		box.size = Vector3(0.9, 0.9, 0.9)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = info[3]
+		box.material = mat
+		m.mesh = box
+		m.fragment_count = 14
+		m.restorable = true
+		m.restore_style = info[1]
+		m.restore_duration = 2.0
+		m.auto_restore_delay = 3.0
+		m.set_meta(&"demo_title", info[2])
+		m.set_meta(&"demo_hint", "shoot it: the pieces come home to where the cart is by then")
+		cart.add_child(m)
+		m.position = Vector3(0, 0.55, 0)
+		var drive := cart.create_tween().set_loops()
+		drive.tween_property(cart, "position:x", 6.0, 4.0).set_trans(Tween.TRANS_SINE)
+		drive.tween_property(cart, "position:x", 0.0, 4.0).set_trans(Tween.TRANS_SINE)
+	# Pens: walls rise just after the break and sink 4.5 s after the repair began.
+	var modes := [
+		["Pass", GAMSShatterableMesh3D.RestoreBlocked.BLOCKED_PASS_THROUGH, "through"],
+		["Wait", GAMSShatterableMesh3D.RestoreBlocked.BLOCKED_WAIT, "waits"],
+		["Over", GAMSShatterableMesh3D.RestoreBlocked.BLOCKED_GO_AROUND, "over"],
+	]
+	var styles := [
+		["Fly", GAMSShatterableMesh3D.RestoreStyle.RESTORE_FLY_BACK, "fly back"],
+		["Rewind", GAMSShatterableMesh3D.RestoreStyle.RESTORE_REWIND, "rewind"],
+	]
+	for row in styles.size():
+		for col in modes.size():
+			var mode: Array = modes[col]
+			var style: Array = styles[row]
+			var pen := Node3D.new()
+			pen.name = "Pen%s%s" % [mode[0], style[0]]
+			area.add_child(pen)
+			pen.position = Vector3(11.0 + col * 6.0, 0, row * 6.0)
+			var m := GAMSShatterableMesh3D.new()
+			m.name = "Wall%s%s" % [mode[0], style[0]]
+			var box := BoxMesh.new()
+			box.size = Vector3(0.8, 0.8, 0.8)
+			var mat := StandardMaterial3D.new()
+			mat.albedo_color = Color(0.85, 0.5, 0.35) if row == 0 else Color(0.6, 0.45, 0.85)
+			box.material = mat
+			m.mesh = box
+			m.fragment_count = 12
+			m.explosion_speed = 4.5 # pieces fly out of the pen all around
+			m.restorable = true
+			m.restore_style = style[1]
+			m.restore_duration = 1.5
+			m.auto_restore_delay = 3.0
+			m.restore_keeps_collision = true
+			m.restore_blocked = mode[1]
+			m.restore_wait_limit = 0.0
+			m.set_meta(&"demo_title", "Wall in the way: %s (%s)" % [mode[2], style[2]])
+			m.set_meta(&"demo_hint", "shoot it: the pen walls come up; they go down 7 s after the break")
+			pen.add_child(m)
+			m.position = Vector3(0, 0.4, 0)
+			var walls: Array[AnimatableBody3D] = []
+			for side in 4:
+				var w := AnimatableBody3D.new()
+				var shape := BoxShape3D.new()
+				shape.size = Vector3(2.8, 0.9, 0.15)
+				var wc := CollisionShape3D.new()
+				wc.shape = shape
+				w.add_child(wc)
+				var wl := BoxMesh.new()
+				wl.size = shape.size
+				var stone := StandardMaterial3D.new()
+				stone.albedo_color = Color(0.5, 0.5, 0.52)
+				wl.material = stone
+				var wmi := MeshInstance3D.new()
+				wmi.mesh = wl
+				w.add_child(wmi)
+				pen.add_child(w)
+				var dir := Vector3.FORWARD.rotated(Vector3.UP, side * PI * 0.5)
+				w.position = dir * 1.35 + Vector3.DOWN * 0.5
+				w.rotation.y = side * PI * 0.5
+				w.visible = false
+				walls.append(w)
+			m.shattered.connect(_raise_pen.bind(walls, m))
+
+
+func _raise_pen(_fragments: Array[RigidBody3D], walls: Array[AnimatableBody3D], m: GAMSShatterableMesh3D) -> void:
+	var up := create_tween().set_parallel()
+	for w in walls:
+		w.visible = true
+		up.tween_property(w, "position:y", 0.45, 0.25).set_delay(0.35)
+	var down := create_tween().set_parallel()
+	for w in walls:
+		down.tween_property(w, "position:y", -0.5, 0.4).set_delay(m.auto_restore_delay + 4.0)
+	down.chain().tween_callback(func() -> void:
+		for w in walls:
+			w.visible = false)
+
+
+## Four pillars with different [member GAMSShatterableMesh3D.cut_push], the
+## cutting counterpart of the blast row: cut them with the sword (1 / 2 set
+## the sword's own push, which adds to theirs).
+## A stone bridge deck on two pillars with ramps up both ends: hit (or walk
+## onto it and shoot) one end, it crumbles piece by piece over to the other
+## end (crack_hold_time: the pieces fall out in order of their distance from
+## the hit, all within that time).
+func _build_collapse_bridge() -> void:
+	var targets := get_node_or_null("Targets")
+	if targets == null or targets.has_node("CollapseBridgeSite"):
+		return
+	var site := Node3D.new()
+	site.name = "CollapseBridgeSite"
+	targets.add_child(site)
+	site.position = Vector3(20, 0, 22)
+	const SPAN := 12.0
+	const H := 1.4 # pillar height
+	const DECK := 0.4
+	const RAMP := 3.0
+	var top := H + DECK
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.42, 0.4, 0.37)
+	stone.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for side in [-1, 1]:
+		var pillar := StaticBody3D.new()
+		pillar.name = "Pillar%s" % ("A" if side < 0 else "B")
+		site.add_child(pillar)
+		pillar.position = Vector3(side * (SPAN * 0.5 - 0.5), H * 0.5, 0)
+		var shape := BoxShape3D.new()
+		shape.size = Vector3(1, H, 2.2)
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		pillar.add_child(col)
+		var box := BoxMesh.new()
+		box.size = shape.size
+		box.material = stone
+		var mi := MeshInstance3D.new()
+		mi.mesh = box
+		pillar.add_child(mi)
+		# Ramp from the ground up to the deck.
+		var x0: float = side * SPAN * 0.5
+		var x1: float = side * (SPAN * 0.5 + RAMP)
+		var pts := PackedVector3Array([
+			Vector3(x1, 0, -1), Vector3(x1, 0, 1), Vector3(x0, 0, -1), Vector3(x0, 0, 1),
+			Vector3(x0, top, -1), Vector3(x0, top, 1)])
+		var ramp := StaticBody3D.new()
+		ramp.name = "Ramp%s" % ("A" if side < 0 else "B")
+		site.add_child(ramp)
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = pts
+		var rcol := CollisionShape3D.new()
+		rcol.shape = hull
+		ramp.add_child(rcol)
+		var rmi := MeshInstance3D.new()
+		rmi.mesh = _wedge_mesh(pts, stone)
+		ramp.add_child(rmi)
+	var deck := GAMSShatterableMesh3D.new()
+	deck.name = "CollapseBridge"
+	var dbox := BoxMesh.new()
+	dbox.size = Vector3(SPAN, DECK, 2.0)
+	var dmat := StandardMaterial3D.new()
+	dmat.albedo_color = Color(0.62, 0.58, 0.5)
+	dbox.material = dmat
+	deck.mesh = dbox
+	deck.fragment_count = 48
+	deck.crack_hold_time = 6.0
+	deck.restorable = true
+	deck.auto_restore_delay = 6.0
+	deck.set_meta(&"demo_title", "Bridge crumbling end to end")
+	deck.set_meta(&"demo_hint", "shoot one end: it breaks away piece by piece; the orange walker runs off the other end")
+	site.add_child(deck)
+	deck.position = Vector3(0, H + DECK * 0.5, 0)
+	# Someone walking over it who runs off when it starts to crumble.
+	var runner := CharacterBody3D.new()
+	runner.name = "BridgeRunner"
+	runner.set_script(load("res://addons/gams_godot_advanced_mesh_shatterer/demo/demo_bridge_runner.gd"))
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.6
+	var rcol := CollisionShape3D.new()
+	rcol.shape = cap
+	rcol.position.y = 0.8
+	runner.add_child(rcol)
+	var body := CapsuleMesh.new()
+	body.radius = 0.3
+	body.height = 1.6
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(0.95, 0.55, 0.15)
+	body.material = bmat
+	var bmi := MeshInstance3D.new()
+	bmi.mesh = body
+	bmi.position.y = 0.8
+	runner.add_child(bmi)
+	site.add_child(runner)
+	var reach := SPAN * 0.5 + RAMP + 0.2
+	runner.position = Vector3(-reach, 0.05, 0)
+	runner.set(&"bridge", deck)
+	runner.set(&"end_a", site.position + Vector3(-reach, 0, 0))
+	runner.set(&"end_b", site.position + Vector3(reach, 0, 0))
+
+
+## The piece outlines (O) for the meshes whose pieces fall out one by one.
+func _allow_outlines() -> void:
+	for n in get_tree().get_nodes_in_group(GAMSShatterableMesh3D.ALL_GROUP):
+		var m := n as GAMSShatterableMesh3D
+		if m != null and m.crack_hold_time > 0.0:
+			m.debug_fracture_outlines = true
+
+
+func _build_cut_push_tests() -> void:
+	var targets := get_node_or_null("Targets")
+	if targets == null or targets.has_node("CutPushTests"):
+		return
+	var row := Node3D.new()
+	row.name = "CutPushTests"
+	targets.add_child(row)
+	row.position = Vector3(-22, 0, 22)
+	var kinds := [
+		[-3.0, "Cut pulls back (-3)", "cut parts fall back against the rest", Color(0.45, 0.7, 0.95)],
+		[0.0, "Cut without own push (0)", "only the sword's push (1 / 2) moves the parts", Color(0.75, 0.75, 0.72)],
+		[2.0, "Cut springs apart (+2)", "cut parts move away from the cut", Color(0.95, 0.75, 0.35)],
+		[6.0, "Cut flies apart (+6)", "cut parts are flung away from the cut", Color(0.95, 0.45, 0.3)],
+	]
+	for k in kinds.size():
+		var kind: Array = kinds[k]
+		var m := GAMSShatterableMesh3D.new()
+		m.name = "CutPush%d" % k
+		var box := BoxMesh.new()
+		box.size = Vector3(0.7, 1.8, 0.7)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = kind[3]
+		box.material = mat
+		m.mesh = box
+		m.fragment_count = 12
+		m.cut_push = kind[0]
+		m.restorable = true
+		m.auto_restore_delay = 6.0
+		m.set_meta(&"demo_title", kind[1])
+		m.set_meta(&"demo_hint", kind[2])
+		row.add_child(m)
+		m.position = Vector3(-k * 4.0, 0.9, 0)
+	# To the right: do cut parts stay in place? (3 toggles the sword's wish.)
+	var rests := [
+		[GAMSShatterableMesh3D.CutRest.CUT_REST_TOOL, "Cut parts: as the sword says", "3 toggles the sword: parts stay / fall", Color(0.6, 0.8, 0.6)],
+		[GAMSShatterableMesh3D.CutRest.CUT_REST_ALWAYS, "Cut parts always stay", "a clean cut you can't see until you knock the top", Color(0.45, 0.65, 0.5)],
+		[GAMSShatterableMesh3D.CutRest.CUT_REST_NEVER, "Cut parts always fall", "falls right away, whatever the sword says", Color(0.8, 0.6, 0.6)],
+	]
+	for k in rests.size():
+		var kind: Array = rests[k]
+		var m := GAMSShatterableMesh3D.new()
+		m.name = "CutRest%d" % k
+		var box := BoxMesh.new()
+		box.size = Vector3(0.7, 1.8, 0.7)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = kind[3]
+		box.material = mat
+		m.mesh = box
+		m.fragment_count = 12
+		m.cut_parts_rest = kind[0]
+		m.restorable = true
+		m.auto_restore_delay = 8.0
+		m.set_meta(&"demo_title", kind[1])
+		m.set_meta(&"demo_hint", kind[2])
+		row.add_child(m)
+		m.position = Vector3(4.0 + k * 4.0, 0.9, 0)
+
+
 ## A walker that has to cross a breakable bridge between two raised
 ## platforms. Break the bridge and the rebaked navmesh sends it the long way
 ## round (down a ramp, across the floor, up the other ramp); once the bridge
@@ -98,7 +691,7 @@ func _build_bridge_test() -> void:
 	var root := Node3D.new()
 	root.name = "BridgeTest"
 	targets.add_child(root)
-	root.position = Vector3(-26, 0, -18)
+	root.position = Vector3(2, 0, 30)
 	const H := 1.2 # platform height
 	var stone := StandardMaterial3D.new()
 	stone.albedo_color = Color(0.5, 0.47, 0.42)
@@ -231,7 +824,7 @@ func _build_breach_test() -> void:
 	var root := Node3D.new()
 	root.name = "BreachTest"
 	targets.add_child(root)
-	root.position = Vector3(-26.5, 0, 4.5)
+	root.position = Vector3(24, 0, 31)
 	var grey := StandardMaterial3D.new()
 	grey.albedo_color = Color(0.42, 0.44, 0.48)
 	var room := StaticBody3D.new()
@@ -294,11 +887,25 @@ static func _wedge_mesh(pts: PackedVector3Array, mat: Material) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_material(mat)
-	# 0,1 bottom far; 2,3 bottom near; 4,5 top near. Faces wound outward.
+	# 0,1 bottom far; 2,3 bottom near; 4,5 top near.
 	var faces := [[0, 2, 4], [1, 5, 3], [0, 4, 5], [0, 5, 1], [0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]]
+	var centre := Vector3.ZERO
+	for p in pts:
+		centre += p
+	centre /= pts.size()
 	for f in faces:
-		for i in f:
-			st.add_vertex(pts[i])
+		var a: Vector3 = pts[f[0]]
+		var b: Vector3 = pts[f[1]]
+		var c: Vector3 = pts[f[2]]
+		# Front faces are clockwise seen from outside: the mirrored ramp
+		# (other end of the bridge) needs its triangles turned round.
+		if (b - a).cross(c - a).dot((a + b + c) / 3.0 - centre) > 0.0:
+			var t := b
+			b = c
+			c = t
+		st.add_vertex(a)
+		st.add_vertex(b)
+		st.add_vertex(c)
 	st.generate_normals()
 	return st.commit()
 
@@ -413,6 +1020,33 @@ const TEST_NUMBERS := {
 	&"ConveyorNotch": 82,
 	&"NavBridge": 83,
 	&"BreachWall": 84,
+	&"ArchPrecise": 85,
+	&"CutPush0": 86,
+	&"CutPush1": 87,
+	&"CutPush2": 88,
+	&"CutPush3": 89,
+	&"CutRest0": 90,
+	&"CutRest1": 91,
+	&"CutRest2": 92,
+	&"CollapseBridge": 93,
+	&"RewindCart": 94,
+	&"FlyBackCart": 95,
+	&"WallPassFly": 96,
+	&"WallWaitFly": 97,
+	&"WallOverFly": 98,
+	&"WallPassRewind": 99,
+	&"WallWaitRewind": 100,
+	&"WallOverRewind": 101,
+	&"PlankWeak": 102,
+	&"PlankStrong": 103,
+	&"DivingBoard": 104,
+	&"PlankOnFloor": 105,
+	&"PlankTwinSupports": 106,
+	&"LongPlank2": 107,
+	&"LongPlank3": 108,
+	&"PlankTurned": 109,
+	&"PlankTilted": 110,
+	&"PlateBarrel": 111,
 }
 
 ## Tests without a shatterable of their own get a numbered sign of their own.
@@ -450,6 +1084,8 @@ const CONTROLS := [
 	["B", "ammo break style (meshes with styles)"],
 	["Right click", "sword, wheel tilts the cut"],
 	["Q / R", "sword sharpness down / up"],
+	["1 / 2", "sword push on cut parts down / up"],
+	["3", "sword: cut parts fall / stay in place"],
 	["C", "sword: cut through / carve notches"],
 	["Z / X", "carve depth down / up"],
 	["E", "grenade"],
@@ -457,6 +1093,8 @@ const CONTROLS := [
 	["G", "restore everything"],
 	["V", "show / hide weak points"],
 	["H", "support graph of walls"],
+	["O", "piece outlines (green held, red fallen out)"],
+	["U", "crumbling (T93, T14): what is left feels gravity on / off"],
 	["N", "navigation mesh + where the walkers are heading"],
 	["K / L", "save / load destruction"],
 	["P", "stress test: wall of 200 pieces + timings"],
@@ -675,6 +1313,12 @@ func _describe(n: GAMSShatterableMesh3D) -> String:
 				(" to axis" if n.explosion_origin == GAMSShatterableMesh3D.ExplosionOrigin.ORIGIN_MESH_AXIS else ""))
 	elif n.explosion_origin == GAMSShatterableMesh3D.ExplosionOrigin.ORIGIN_MESH_CENTER:
 		lines.append("explodes from centre (%.0f m/s)" % n.explosion_speed)
+	if n.cut_parts_rest != GAMSShatterableMesh3D.CutRest.CUT_REST_TOOL:
+		lines.append("cut parts " + ("always stay" if n.cut_parts_rest == GAMSShatterableMesh3D.CutRest.CUT_REST_ALWAYS else "always fall"))
+	if not is_zero_approx(n.cut_push):
+		lines.append("cut push %+.0f m/s" % n.cut_push)
+	if n.crack_hold_time > 0.0:
+		lines.append("crumbling: " + ("rest feels gravity (overhang %s m)" % _num(n.crumble_overhang) if n.crumble_gravity else "rest stands (U: gravity)"))
 	if n.fragment_shatter_depth > 0:
 		lines.append("pieces break again (%d levels)" % n.fragment_shatter_depth)
 	if n.restorable:
@@ -685,6 +1329,13 @@ func _describe(n: GAMSShatterableMesh3D) -> String:
 		if n.auto_restore_delay > 0.0:
 			r += ", self-repair after %.0f s" % n.auto_restore_delay
 		lines.append(r)
+		if n.restore_keeps_collision:
+			lines.append("pieces stay solid on the way home")
+		match n.restore_blocked:
+			GAMSShatterableMesh3D.RestoreBlocked.BLOCKED_WAIT:
+				lines.append("wall in the way: waits" + (" (max %s s)" % _num(n.restore_wait_limit) if n.restore_wait_limit > 0.0 else " until it is gone"))
+			GAMSShatterableMesh3D.RestoreBlocked.BLOCKED_GO_AROUND:
+				lines.append("wall in the way: flies over it")
 	if n.return_to_home:
 		lines.append("G brings it back to its place")
 	lines.append("cut resistance %.0f" % n.cut_resistance if n.cut_resistance > 0.0 else "any blade cuts it")
@@ -721,7 +1372,10 @@ func _describe(n: GAMSShatterableMesh3D) -> String:
 	if n.rebar:
 		lines.append("rebar: %s, every %s m" % [String(GAMSShatterRebar.Pattern.keys()[n.rebar_pattern]).trim_prefix("PATTERN_").to_lower(), _num(n.rebar_spacing.x)])
 	if n.max_load > 0.0:
-		lines.append("load %.0f / %.0f kg" % [n.get_current_load(), n.get_load_capacity()])
+		if n.load_leverage:
+			lines.append("load %.0f / %.0f kg (as if in the middle)" % [n.get_current_load(), n.get_load_capacity()])
+		else:
+			lines.append("load %.0f / %.0f kg" % [n.get_current_load(), n.get_load_capacity()])
 	lines.append("weight %s kg" % _num(snappedf(n.get_total_mass(), 0.1)))
 	if n.deformable:
 		lines.append("dents (tears after %s damage on one spot)" % _num(n.tear_damage) if n.tear_damage > 0.0 else "dents")

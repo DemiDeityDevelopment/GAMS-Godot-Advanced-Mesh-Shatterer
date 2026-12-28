@@ -23,7 +23,7 @@ extends Resource
 ## Settings that never go into a profile.
 const EXCLUDED := [&"profile", &"profile_overrides", &"preset", &"fracture_data", &"state_resource",
 		&"load_state_on_ready", &"navigation_region", &"home_position", &"home_rotation", &"rebar_regions",
-		&"anchor_regions", &"strength_regions", &"strength_factors",
+		&"anchor_regions", &"strength_regions", &"strength_factors", &"show_all_settings",
 		&"script"]
 ## Node settings (not from the script) that a profile with mesh carries.
 const NODE_PROPERTIES := [&"mesh", &"material_override", &"cast_shadow"]

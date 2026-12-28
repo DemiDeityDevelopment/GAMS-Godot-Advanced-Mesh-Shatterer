@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_tfk1t"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_gc47i"]
+friction = 0.9
+bounce = 0.05
+
+[resource]
+script = ExtResource("1_tfk1t")
+includes_mesh = false
+fragment_count = 140
+uniformity = 0.7
+break_radius = 0.6
+explosion_speed = 1.5
+density = 240.0
+fragment_physics_material = SubResource("PhysicsMaterial_gc47i")
+hit_points = 4.0
+piercing_multiplier = 0.6
+bullet_holes = true
+bullet_hole_color = Color(0.3, 0.3, 0.3, 0.9)
+effect_material = 1
+rebar = true
+cut_resistance = 7.0

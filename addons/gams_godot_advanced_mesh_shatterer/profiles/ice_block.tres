@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_pqpu8"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_10p7m"]
+friction = 0.03
+bounce = 0.05
+
+[resource]
+script = ExtResource("1_pqpu8")
+includes_mesh = false
+fragment_count = 20
+fragment_count_variance = 0.3
+explosion_speed = 4.0
+random_spin = 9.0
+density = 92.0
+fragment_physics_material = SubResource("PhysicsMaterial_10p7m")
+hit_points = 2.0
+blunt_multiplier = 3.0
+piercing_multiplier = 0.5
+effect_material = 2
+small_fragment_volume = 0.001
+small_fragment_lifetime = 3.0
+cut_resistance = 4.0

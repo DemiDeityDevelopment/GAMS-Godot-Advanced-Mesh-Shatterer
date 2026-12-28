@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="GAMSShatterProfile" format=3]
+
+[ext_resource type="Script" path="res://addons/gams_godot_advanced_mesh_shatterer/core/gams_shatter_profile.gd" id="1_0sqyt"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_qmluc"]
+friction = 0.5
+bounce = 0.1
+
+[resource]
+script = ExtResource("1_0sqyt")
+includes_mesh = false
+fragment_count = 22
+uniformity = 0.5
+explosion_speed = 9.0
+random_spin = 2.0
+density = 400.0
+fragment_physics_material = SubResource("PhysicsMaterial_qmluc")
+effect_material = 4
+deformable = true
+cut_resistance = 8.0
